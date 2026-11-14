@@ -65,11 +65,11 @@ export default function Login() {
         );
       }
     }
-  }, [Auth, cookies.loginState, navigate, searchParams, setCookie, showErrorAlert, setToken, isAuthenticated]);
+  }, [Auth, cookies.loginState, navigate, searchParams, setCookie, showErrorAlert, setToken, isAuthenticated, removeCookie]);
 
   return (
     <>
-      <h1>Log In</h1>
+      {/*<h1>Log In</h1>*/}
       {searchParams.get('state') !== null && searchParams.get('code') !== null ? (
         // process login response
         <p>Processing login...</p>

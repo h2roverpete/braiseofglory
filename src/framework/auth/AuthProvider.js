@@ -3,6 +3,7 @@ import {useCookies} from 'react-cookie';
 import {useRestApi} from "../api/RestApi";
 import {jwtDecode} from 'jwt-decode';
 import {checkPermission} from "./Permissions";
+import {useConcurrentMutex} from "../util/ConcurrentMutex";
 
 export const AuthContext = createContext({});
 
@@ -12,6 +13,8 @@ export default function AuthProvider(props) {
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const {Auth} = useRestApi();
+  const runMutex = useConcurrentMutex();
+
   const siteId = parseInt(process.env.REACT_APP_SITE_ID);
 
   useEffect(() => {
@@ -20,7 +23,7 @@ export default function AuthProvider(props) {
       setIsAuthenticated(true);
       setCurrentUser(jwtDecode(cookies.token.access_token));
     }
-  },[]);
+  },[cookies.token, currentUser]);
 
   useImperativeHandle(Auth.refreshAuthTokenRef, () => {
     return {
@@ -50,7 +53,7 @@ export default function AuthProvider(props) {
     } else {
       return false;
     }
-  }, [currentUser, siteId]);
+  }, [currentUser, siteId, cookies.token]);
 
   const setToken = useCallback((newToken) => {
     // update token value
@@ -63,7 +66,8 @@ export default function AuthProvider(props) {
       setCurrentUser(null);
       setIsAuthenticated(false);
     }
-  }, [setCookie, setCurrentUser]);
+  }, [setCookie, setCurrentUser, removeCookie]);
+
 
   /**
    * Refresh expired auth token.
@@ -71,32 +75,35 @@ export default function AuthProvider(props) {
    */
   const refreshAuthToken = useCallback(async () => {
     if (cookies.token?.refresh_token) {
-      const newToken = await Auth.refreshToken(cookies.token.refresh_token, window.location.host);
-      setToken(newToken);
-      return newToken;
+      // use a concurrent mutex to return the same result to concurrent refresh calls
+      return await runMutex(async () => {
+        const newToken = await Auth.refreshToken(cookies.token.refresh_token, window.location.host);
+        setToken(newToken);
+        return newToken;
+      });
     } else {
       return null;
     }
-  }, [Auth, setToken, cookies.token?.refresh_token]);
+  }, [Auth, setToken, cookies.token?.refresh_token, runMutex]);
 
-  const validateToken = useCallback(async () => {
-    try {
-      await Auth.checkToken();
-      const decoded = jwtDecode(cookies.token.access_token);
-      setCurrentUser(decoded);
-    } catch (error) {
-      if (error.status === 401) {
+  const validateAuthToken = useCallback(async () => {
+    if (cookies.token?.access_token) {
+      // use a concurrent mutex to return the same result to concurrent refresh calls
+      return await runMutex(async () => {
         try {
-          // token refused, try refreshing
-          await refreshAuthToken()
-        } catch (error) {
-          console.error(`Error refreshing token: ${JSON.stringify(error)}`);
+          await Auth.checkToken();
+          // token was verified
+          return true;
+        } catch (err) {
+          // token error
+          return false;
         }
-      } else {
-        console.error(`Unknown error checking token: ${JSON.stringify(error)}`);
-      }
+      });
+    } else {
+      // no current token
+      return false;
     }
-  }, [Auth, setCurrentUser, refreshAuthToken, cookies.token?.access_token]);
+  }, [Auth, cookies.token?.access_token, runMutex]);
 
   return (
     <AuthContext
@@ -106,6 +113,7 @@ export default function AuthProvider(props) {
         hasPermission: hasPermission,
         isAuthenticated: isAuthenticated,
         refreshAuthToken: refreshAuthToken,
+        validateAuthToken: validateAuthToken,
         currentUser: currentUser,
       }}>
       {props.children}
