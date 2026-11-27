@@ -62,15 +62,15 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
 
   return <>
     {livestreamData && <Suspense>
-      {canBroadcast ? <div className={'d-flex w-100 flex-column'}>
+      {canBroadcast ? <div className={'d-flex w-100 flex-column overflow-y-auto'}>
           <Tabs defaultActiveKey={'view'}>
-            <Tab title={'View'} eventKey={'view'} className={'p-2 border border-top-0'} mountOnEnter unmountOnExit>
+            <Tab title={'View'} eventKey={'view'} className={'p-2 border border-top-0'} mountOnEnter>
               <Suspense><LivestreamPlayerPanel livestreamData={livestreamData}/></Suspense>
             </Tab>
             <Tab title={'Broadcast'} eventKey={'broadcast'} className={'p-2 border border-top-0'} mountOnEnter unmountOnExit>
               <Suspense><IVSBroadcaster data={livestreamData}/></Suspense>
             </Tab>
-            <Tab title={'Recordings'} eventKey={'recordings'} className={'p-2 border border-top-0'} mountOnEnter unmountOnExit>
+            <Tab title={'Recordings'} eventKey={'recordings'} className={'p-2 border border-top-0'} mountOnEnter>
               <Suspense><LivestreamMediaList livestreamData={livestreamData}/></Suspense>
             </Tab>
           </Tabs>
