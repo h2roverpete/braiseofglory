@@ -185,7 +185,7 @@ export default function LivestreamMediaList({livestreamId, livestreamData, pageI
           setDeleteMedia(null)
           setDeleting(false);
         }).catch(err => {
-          showErrorAlert(`Error deleting recording: ${err}`);
+          showErrorAlert(`Error deleting recording.`, err);
           setDeleting(false);
         })
       } else {

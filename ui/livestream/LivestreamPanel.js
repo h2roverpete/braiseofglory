@@ -84,7 +84,7 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
                     <Form.Label column={'sm'} htmlFor={'IVSIngestEndpoint'}>Secure Ingest URL</Form.Label>
                     <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
                       <Form.Control
-                        name={'IVSIngestEndpoint'}
+                        id={'IVSIngestEndpoint'}
                         value={`rtmps://${livestreamData.IVSIngestEndpoint}:443/app/`}
                         disabled={true}
                         size={'sm'}
@@ -106,7 +106,7 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
                     <Form.Label column={'sm'} htmlFor={'IVSStreamKey'}>Secure Stream Key</Form.Label>
                     <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
                       <Form.Control
-                        name={'IVSStreamKey'}
+                        id={'IVSStreamKey'}
                         value={livestreamData.IVSStreamKey}
                         disabled={true}
                         size={'sm'}
@@ -128,7 +128,7 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
                     <Form.Label column={'sm'} htmlFor={'NonSecureIVSIngestEndpoint'}>Non-Secure Ingest URL</Form.Label>
                     <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
                       <Form.Control
-                        name={'NonSecureIVSIngestEndpoint'}
+                        id={'NonSecureIVSIngestEndpoint'}
                         value={`rtmp://${livestreamData.IVSIngestEndpoint}/app/`}
                         disabled={true}
                         size={'sm'}
