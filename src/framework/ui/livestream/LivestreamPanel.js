@@ -4,16 +4,21 @@ import {
   Form,
   Tooltip,
   OverlayTrigger,
-  Button,
+  Button, Tabs, Tab, Accordion,
 } from "react-bootstrap";
 import {BsCopy} from "react-icons/bs";
-import {useEffect, useState} from "react";
-import IVSPlayer from "./IVSPlayer";
+import {lazy, Suspense, useEffect, useState} from "react";
 import EditorPanel from "../editor/EditorPanel";
 import {useRestApi} from "../../api/RestApi";
 import {useSiteContext} from "../content/Site";
 import {useAuth} from "../../auth/AuthProvider";
 import {Resource, Permission} from "../../auth/Permissions";
+import FormEditor from "../editor/FormEditor";
+import LivestreamSmsFields from "./LivestreamSmsFields";
+
+const IVSBroadcaster = lazy(() => import("./IVSBroadcaster"));
+const LivestreamMediaList = lazy(() => import("./LivestreamMediaList"));
+const LivestreamPlayerPanel = lazy(() => import("./LivestreamPlayerPanel"));
 
 export default function LivestreamPanel({data, livestreamId, menuItems}) {
 
@@ -26,6 +31,7 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
   const [livestreamData, setLivestreamData] = useState(data);
 
   const canBroadcast = hasPermission(Resource.LIVESTREAM, Permission.BROADCAST);
+  const canAdmin = hasPermission(Resource.LIVESTREAM, Permission.ADMIN);
   const canEdit = hasPermission(Resource.PAGE, Permission.ADMIN);
 
   useEffect(() => {
@@ -55,88 +61,118 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
   }
 
   return <>
-    {livestreamData && <>
-      <IVSPlayer data={livestreamData}/>
-      {canBroadcast &&
-        <EditorPanel hideButtons={!canEdit} menuItems={menuItems}>
-          <h5>Stream Settings</h5>
-          <Row className={'mt-3'}>
-            <Form.Label column={'sm'} htmlFor={'IVSIngestEndpoint'}>Secure Ingest URL</Form.Label>
-            <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
-              <Form.Control
-                name={'IVSIngestEndpoint'}
-                value={`rtmps://${livestreamData.IVSIngestEndpoint}:443/app/`}
-                disabled={true}
-                size={'sm'}
-              />
-            </Col>
-            <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
-              <OverlayTrigger
-                delay={{show: 500, hide: 0}}
-                overlay={<Tooltip>{copyIngestUrlTooltip}</Tooltip>}
-              >
-                <BsCopy
-                  style={{cursor: 'pointer'}}
-                  onClick={() => navigator.clipboard.writeText(`rtmps://${livestreamData.IVSIngestEndpoint}:443/app/`).then(() => setCopyIngestUrlTooltip('Copied to clipboard.'))}
-                />
-              </OverlayTrigger>
-            </Col>
-          </Row>
-          <Row className={'mt-2'}>
-            <Form.Label column={'sm'} htmlFor={'IVSStreamKey'}>Secure Stream Key</Form.Label>
-            <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
-              <Form.Control
-                name={'IVSStreamKey'}
-                value={livestreamData.IVSStreamKey}
-                disabled={true}
-                size={'sm'}
-              />
-            </Col>
-            <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
-              <OverlayTrigger
-                delay={{show: 500, hide: 0}}
-                overlay={<Tooltip>{copyKeyTooltip}</Tooltip>}
-              >
-                <BsCopy
-                  style={{cursor: 'pointer'}}
-                  onClick={() => navigator.clipboard.writeText(livestreamData.IVSStreamKey).then(() => setCopyKeyTooltip('Copied to clipboard.'))}
-                />
-              </OverlayTrigger>
-            </Col>
-          </Row>
-          <Row className={'mt-2'}>
-            <Form.Label column={'sm'} htmlFor={'NonSecureIVSIngestEndpoint'}>Non-Secure Ingest URL</Form.Label>
-            <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
-              <Form.Control
-                name={'NonSecureIVSIngestEndpoint'}
-                value={`rtmp://${livestreamData.IVSIngestEndpoint}/app/`}
-                disabled={true}
-                size={'sm'}
-              />
-            </Col>
-            <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
-              <OverlayTrigger
-                delay={{show: 500, hide: 0}}
-                overlay={<Tooltip>{copyIngestUrlTooltip}</Tooltip>}
-              >
-                <BsCopy
-                  style={{cursor: 'pointer'}}
-                  onClick={() => navigator.clipboard.writeText(`rtmp://${livestreamData.IVSIngestEndpoint}/app/`).then(() => setCopyIngestUrlTooltip('Copied to clipboard.'))}
-                />
-              </OverlayTrigger>
-            </Col>
-          </Row>
-          <Row className={'mt-2'}>
-            <Col></Col>
-            <Col xs={8}>
-              <Button size={'sm'} onClick={downloadConfigFile}>
-                Download Blackmagic Configuration
-              </Button>
-            </Col>
-            <Col xs={1}></Col>
-          </Row>
-        </EditorPanel>
+    {livestreamData && <Suspense>
+      {canBroadcast ? <div className={'d-flex w-100 flex-column overflow-y-auto'}>
+          <Tabs defaultActiveKey={'view'}>
+            <Tab title={'View'} eventKey={'view'} className={'p-2 border border-top-0'} mountOnEnter>
+              <Suspense><LivestreamPlayerPanel livestreamData={livestreamData}/></Suspense>
+            </Tab>
+            <Tab title={'Broadcast'} eventKey={'broadcast'} className={'p-2 border border-top-0'} mountOnEnter unmountOnExit>
+              <Suspense><IVSBroadcaster data={livestreamData}/></Suspense>
+            </Tab>
+            <Tab title={'Recordings'} eventKey={'recordings'} className={'p-2 border border-top-0'} mountOnEnter>
+              <Suspense><LivestreamMediaList livestreamData={livestreamData}/></Suspense>
+            </Tab>
+          </Tabs>
+          <EditorPanel hideButtons={!canEdit} menuItems={menuItems}>
+            <h5>Livestream Settings</h5>
+            <Accordion className={'mt-3'} defaultActiveKey={'rtmp'}>
+              <Accordion.Item eventKey={'rtmp'}>
+                <Accordion.Header>RTMP Settings</Accordion.Header>
+                <Accordion.Body>
+                  <Row className={'mt-3'}>
+                    <Form.Label column={'sm'} htmlFor={'IVSIngestEndpoint'}>Secure Ingest URL</Form.Label>
+                    <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
+                      <Form.Control
+                        id={'IVSIngestEndpoint'}
+                        value={`rtmps://${livestreamData.IVSIngestEndpoint}:443/app/`}
+                        disabled={true}
+                        size={'sm'}
+                      />
+                    </Col>
+                    <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
+                      <OverlayTrigger
+                        delay={{show: 500, hide: 0}}
+                        overlay={<Tooltip>{copyIngestUrlTooltip}</Tooltip>}
+                      >
+                        <BsCopy
+                          style={{cursor: 'pointer'}}
+                          onClick={() => navigator.clipboard.writeText(`rtmps://${livestreamData.IVSIngestEndpoint}:443/app/`).then(() => setCopyIngestUrlTooltip('Copied to clipboard.'))}
+                        />
+                      </OverlayTrigger>
+                    </Col>
+                  </Row>
+                  <Row className={'mt-2'}>
+                    <Form.Label column={'sm'} htmlFor={'IVSStreamKey'}>Secure Stream Key</Form.Label>
+                    <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
+                      <Form.Control
+                        id={'IVSStreamKey'}
+                        value={livestreamData.IVSStreamKey}
+                        disabled={true}
+                        size={'sm'}
+                      />
+                    </Col>
+                    <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
+                      <OverlayTrigger
+                        delay={{show: 500, hide: 0}}
+                        overlay={<Tooltip>{copyKeyTooltip}</Tooltip>}
+                      >
+                        <BsCopy
+                          style={{cursor: 'pointer'}}
+                          onClick={() => navigator.clipboard.writeText(livestreamData.IVSStreamKey).then(() => setCopyKeyTooltip('Copied to clipboard.'))}
+                        />
+                      </OverlayTrigger>
+                    </Col>
+                  </Row>
+                  <Row className={'mt-2'}>
+                    <Form.Label column={'sm'} htmlFor={'NonSecureIVSIngestEndpoint'}>Non-Secure Ingest URL</Form.Label>
+                    <Col xs={8} className={'d-flex justify-content-start align-items-center'}>
+                      <Form.Control
+                        id={'NonSecureIVSIngestEndpoint'}
+                        value={`rtmp://${livestreamData.IVSIngestEndpoint}/app/`}
+                        disabled={true}
+                        size={'sm'}
+                      />
+                    </Col>
+                    <Col xs={1} className={'d-flex p-0 justify-content-start align-items-center'}>
+                      <OverlayTrigger
+                        delay={{show: 500, hide: 0}}
+                        overlay={<Tooltip>{copyIngestUrlTooltip}</Tooltip>}
+                      >
+                        <BsCopy
+                          style={{cursor: 'pointer'}}
+                          onClick={() => navigator.clipboard.writeText(`rtmp://${livestreamData.IVSIngestEndpoint}/app/`).then(() => setCopyIngestUrlTooltip('Copied to clipboard.'))}
+                        />
+                      </OverlayTrigger>
+                    </Col>
+                  </Row>
+                  <Row className={'mt-2'} hidden>
+                    <Col></Col>
+                    <Col xs={8}>
+                      <Button size={'sm'} onClick={downloadConfigFile}>
+                        Download Blackmagic Configuration
+                      </Button>
+                    </Col>
+                    <Col xs={1}></Col>
+                  </Row>
+                </Accordion.Body>
+              </Accordion.Item>
+              {canAdmin &&
+                <Accordion.Item eventKey={'notifications'}>
+                  <Accordion.Header>Notification Settings</Accordion.Header>
+                  <Accordion.Body> <FormEditor>
+                    <LivestreamSmsFields livestreamData={livestreamData}/>
+                  </FormEditor>
+                  </Accordion.Body>
+                </Accordion.Item>
+              }
+            </Accordion>
+          </EditorPanel>
+        </div>
+        :
+        <LivestreamPlayerPanel livestreamData={livestreamData}/>
       }
-    </>}
-  </>;
+    </Suspense>}
+  </>
+    ;
 }

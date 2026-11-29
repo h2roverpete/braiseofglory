@@ -5,9 +5,9 @@ import {useRestApi} from "../../api/RestApi"
 import {useSiteContext} from "../content/Site";
 import './SmsSignupFields.css';
 import {isValidEmail} from "../../util/Validators";
+import EmailField from "../forms/EmailField";
 
 const PhoneNumberField = lazy(() => import("../forms/PhoneNumberField"));
-const EmailField = lazy(() => import("../forms/EmailField"));
 
 /**
  * Fields for SMS campaign signup.
@@ -15,7 +15,7 @@ const EmailField = lazy(() => import("../forms/EmailField"));
  * @returns {JSX.Element}
  * @constructor
  */
-export default function SmsSignupFields({campaign, smsCampaignId}) {
+export default function SmsSignupFields({campaign, smsCampaignId, onSubmit, extraData, onCancel}) {
 
   const {SMS} = useRestApi();
   const {showErrorAlert} = useSiteContext();
@@ -60,7 +60,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
 
   function handleSubmit() {
     setSubmitting(true);
-    const data = {
+    let data = {
       SMSCampaignID: parseInt(smsCampaignConfig.SMSCampaignID),
       SubscriberName: formData.edits.SubscriberName,
     }
@@ -69,10 +69,14 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
     } else {
       data.SubscriberEmail = formData.edits.SubscriberEmail;
     }
+    if (extraData) {
+      data = {...data, ...extraData};
+    }
     SMS.insertOrUpdateSmsSubscriber(data).then((response) => {
       formData.setData(response)
       setSubmitted(true);
       setSubmitting(false);
+      onSubmit?.();
     }).catch((err) => {
       showErrorAlert(err);
       setSubmitting(false);
@@ -119,6 +123,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
           <Col sm={7}>
             <Form.Control
               id={'SubscriberName'}
+              name={'SubscriberName'}
               isValid={formData.isTouched('SubscriberName') && formData.edits.SubscriberName?.length > 0}
               isInvalid={formData.isTouched('SubscriberName') && !(formData.edits.SubscriberName?.length > 0)}
               value={formData.edits?.SubscriberName || ''}
@@ -143,6 +148,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
                 label={'Text Message'}
                 value={'text'}
                 id={'NotificationMethod'}
+                name={'NotificationMethod'}
                 onChange={(e) => {
                   formData.onDataChanged({name: 'NotificationMethod', value: e.target.value})
                 }}
@@ -155,6 +161,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
                 label={'Email'}
                 value={'email'}
                 id={'NotificationMethod'}
+                name={'NotificationMethod'}
                 onChange={(e) => {
                   formData.onDataChanged({name: 'NotificationMethod', value: e.target.value})
                 }}
@@ -177,8 +184,8 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
               </Form.Label>
               <Col sm={7}>
                 <PhoneNumberField
-                  name={'SubscriberMobileNumber'}
                   id={'SubscriberMobileNumber'}
+                  name={'SubscriberMobileNumber'}
                   value={formData.edits?.SubscriberMobileNumber || ''}
                   onChange={(data) => formData.onDataChanged(data)}
                 />
@@ -189,6 +196,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
                 <Form.Check
                   type={'checkbox'}
                   role={'button'}
+                  id={`AcceptAgreement`}
                   name={`AcceptAgreement`}
                   checked={formData.edits?.AcceptAgreement || 0}
                   onChange={(e) => formData.onDataChanged({name: 'AcceptAgreement', value: e.target.checked})}
@@ -204,6 +212,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
                   <Form.Check
                     type={'checkbox'}
                     role={'button'}
+                    id={`AcceptTermsAndConditions`}
                     name={`AcceptTermsAndConditions`}
                     checked={formData.edits?.AcceptTermsAndConditions || 0}
                     onChange={(e) => formData.onDataChanged({
@@ -255,6 +264,7 @@ export default function SmsSignupFields({campaign, smsCampaignId}) {
               }
             </Button>
           </Col>
+          {onCancel && <Col className={'d-flex justify-content-end'}><Button variant={'secondary'} onClick={onCancel}>Cancel</Button></Col>}
         </Row>
       </Suspense>}
   </div>;

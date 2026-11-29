@@ -7,7 +7,7 @@ import {useNavigate} from "react-router";
 import {useAuth} from "./AuthProvider";
 import {useCookies} from "react-cookie";
 import {useRestApi} from "../api/RestApi";
-import {Button, Col, Form, Row} from "react-bootstrap";
+import {Button, Col, Form, Row, Spinner} from "react-bootstrap";
 import {isValidEmail, isValidPassword} from "../util/Validators";
 
 /**
@@ -26,15 +26,22 @@ export default function Login() {
   const {Auth} = useRestApi();
   const {showErrorAlert} = useSiteContext();
   const [searchParams] = useSearchParams();
-  const {isAuthenticated, setToken} = useAuth();
+  const {isAuthenticated, setToken, currentUser} = useAuth();
   const navigate = useNavigate();
   const [cookies, setCookie, removeCookie] = useCookies();
+  const [busy, setBusy] = useState(false);
   const state = useMemo(() => generateState(),[]);
 
   useEffect(() => {
     if (isAuthenticated) {
       // token already set
-      navigate('/');
+      if (currentUser.MagicLink) {
+        // user needs to reset password
+        navigate('/admin/user');
+      } else {
+        // go to home page
+        navigate('/');
+      }
     }
   }, [isAuthenticated, navigate])
 
@@ -45,9 +52,7 @@ export default function Login() {
       fetchingToken.current = true;
       // check received state against state originally sent
       const state = searchParams.get('state');
-      if (cookies.loginState !== state) {
-        showErrorAlert("Couldn't verify login state.");
-      } else {
+      if (state === 'link' || cookies.loginState === state) {
         Auth.getAuthToken(
           window.location.host,
           `${window.location.protocol}//${window.location.host}/login`,
@@ -63,6 +68,9 @@ export default function Login() {
             removeCookie("loginState");
           }
         );
+      } else {
+        showErrorAlert(`Couldn't verify login state.`);
+        removeCookie("loginState");
       }
     }
   }, [Auth, cookies.loginState, navigate, searchParams, setCookie, showErrorAlert, setToken, isAuthenticated, removeCookie]);
@@ -79,7 +87,8 @@ export default function Login() {
             method="POST"
             action={`${process.env.REACT_APP_BACKEND_HOST}/oauth/login`}
             onSubmit={(e) => {
-              setCookie('loginState', state)
+              setCookie('loginState', state);
+              setBusy(true);
             }}
           >
             <input type="hidden" name="response_type" value="code"/>
@@ -121,7 +130,15 @@ export default function Login() {
             </Row>
 
             <div className="form-group mt-4">
-              <Button type="submit" variant="primary" disabled={!email || !password}>Log In</Button>
+              <Button type="submit" variant="primary" disabled={busy || !email || !password}>
+                <div style={{display: 'grid', placeItems: 'center'}}>
+                  <div style={{
+                    gridArea: '1/1',
+                    visibility: !busy ? 'visible' : 'hidden'
+                  }}>Log In</div>
+                  <Spinner size="sm" style={{gridArea: '1/1', visibility: busy ? 'visible' : 'hidden'}}/>
+                </div>
+              </Button>
             </div>
           </form>
         </div>

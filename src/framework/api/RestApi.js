@@ -1,6 +1,7 @@
 import React, {useCallback, useContext, useRef} from 'react';
 import {useCookies} from "react-cookie";
 import axios from "axios";
+import {useAuth} from "../auth/AuthProvider";
 
 export const RestApiContext = React.createContext({});
 
@@ -10,7 +11,7 @@ export default function RestApi(props) {
 
   const siteId = parseInt(process.env.REACT_APP_SITE_ID);
   const apiKey = process.env.REACT_APP_API_KEY;
-  const [cookies] = useCookies(); // can't use auth context, access directly
+  const [cookies, setCookie, removeCookie] = useCookies();
 
   axios.defaults.headers.common["x-api-key"] = apiKey;
   if (cookies.token) {
@@ -949,6 +950,55 @@ export default function RestApi(props) {
     });
   }, []);
 
+  const listLivestreamMedia = useCallback(async (livestreamId) => {
+    return await adminApiCall(() => {
+      return async () => {
+        const response = await axios.get(`${host}/api/v1/livestreams/${livestreamId}/media`);
+        return response.data;
+      }
+    });
+  }, []);
+
+  const deleteLivestreamMedia = useCallback(async (livestreamId, bucketName, prefix) => {
+    return await adminApiCall(() => {
+      return async () => {
+        const formData = new FormData();
+        formData.append('bucketName', bucketName);
+        formData.append('prefix', prefix);
+        formData.append('distributionId', process.env.REACT_APP_CLOUDFRONT_DISTRIBUTION_ID);
+        const queryParams = new URLSearchParams(formData).toString();
+        const response = await axios.delete(`${host}/api/v1/livestreams/${livestreamId}/media/?${queryParams}`);
+        return response.data;
+      }
+    });
+  }, []);
+
+  const getLivestreamRecordings = useCallback(async (livestreamId) => {
+    return await adminApiCall(() => {
+      return async () => {
+        const response = await axios.get(`${host}/api/v1/livestreams/${livestreamId}/recordings`);
+        return response.data;
+      }
+    });
+  }, []);
+
+  const insertOrUpdateLivestreamRecording = useCallback(async (livestreamId, data) => {
+    return await adminApiCall(() => {
+      return async () => {
+        const response = await axios.post(`${host}/api/v1/livestreams/${livestreamId}/recordings`, data);
+        return response.data;
+      }
+    });
+  }, []);
+
+  const deleteLivestreamRecording = useCallback(async (livestreamId, recordingId) => {
+    return await adminApiCall(() => {
+      return async () => {
+        const response = await axios.delete(`${host}/api/v1/livestreams/${livestreamId}/recordings/${recordingId}`);
+        return response.data;
+      }
+    });
+  }, []);
 
   /**
    * @callback RestApiCall
@@ -985,12 +1035,21 @@ export default function RestApi(props) {
             axios.defaults.headers.common["Authorization"] = `Bearer ${newToken.access_token}`;
           } catch (err2) {
             console.error(`Error refreshing auth token.`, err2);
-            // throw original error
-            throw error;
+            // log out and fail silently if refresh fails
+            removeCookie('token');
           }
-          // don't surround retry with try/catch, caller can catch the error
-          console.debug(`Retrying REST API call.`);
-          return await (callFactory())();
+          try {
+            console.debug(`Retrying REST API call.`);
+            return await (callFactory())();
+          } catch (error) {
+            if (error.status === 401) {
+              // log out if retry fails
+              removeCookie('token');
+            } else {
+              // other error
+              throw error;
+            }
+          }
         } else {
           throw error;
         }
@@ -1117,6 +1176,11 @@ export default function RestApi(props) {
         deleteLivestream: deleteLivestream,
         getStreamInfo: getStreamInfo,
         getConfigurationXml: getConfigurationXml,
+        listLivestreamMedia: listLivestreamMedia,
+        deleteLivestreamMedia: deleteLivestreamMedia,
+        getLivestreamRecordings: getLivestreamRecordings,
+        insertOrUpdateLivestreamRecording: insertOrUpdateLivestreamRecording,
+        deleteLivestreamRecording: deleteLivestreamRecording,
       }
     }}>
       {props.children}

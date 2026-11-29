@@ -1,4 +1,4 @@
-import React, {Suspense, useEffect, useMemo, useRef, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import "react-image-gallery/styles/image-gallery.css";
 import {useRestApi} from "../../api/RestApi";
 import './Gallery.css';
@@ -12,8 +12,8 @@ import EditorPanel from "../editor/EditorPanel";
 import FormEditor from "../editor/FormEditor";
 import GalleryFields from "./GalleryFields";
 import FileDropTarget, {DropState} from '../editor/FileDropTarget';
-import ImageGallery from "react-image-gallery";
 import DescribePhotoModal from "./DescribePhotoModal";
+import Gallery from "./Gallery";
 
 /**
  * Display a photo gallery
@@ -33,8 +33,9 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
   // states
   const [galleryConfig, setGalleryConfig] = useState(/** @type {GalleryData}*/null);
   const [galleryPhotos, setGalleryPhotos] = useState(/**@type [{PhotoData}]*/ null);
-  const [currentPhoto, setCurrentPhoto] = useState(null);
-  const [gallerySite, setGallerySite] = useState(null);
+  const [currentPhoto, setCurrentPhoto] = useState(/**@type {PhotoData}*/null);
+  const [gallerySite, setGallerySite] = useState(/** @type {SiteData}*/null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const [canEdit, setCanEdit] = useState(false);
   const [canAddPhotos, setCanAddPhotos] = useState(false);
@@ -71,9 +72,9 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
   }, [galleryId, Sites, galleryData, setGalleryConfig, showErrorAlert, Galleries]);
 
   useEffect(() => {
-    if (galleryConfig && !galleryPhotos) {
+    if (galleryConfig && !galleryPhotos && !isLoading) {
+      setIsLoading(true);
       Galleries.getPhotos(galleryConfig.GalleryID).then((data) => {
-        console.debug(`Loaded ${data.length} photos for gallery ${galleryId}.`);
         if (galleryConfig?.RandomizeOrder) {
           data.sort(() => Math.random() - 0.5);
         }
@@ -81,8 +82,10 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
           setCurrentPhoto(data[0]);
         }
         setGalleryPhotos(data);
+        setIsLoading(false);
       }).catch(error => {
-        showErrorAlert(`Error loading photos for gallery ${galleryId}: ${error}`);
+        showErrorAlert(`Error loading photos.`, error);
+        setIsLoading(false);
       })
     }
   }, [galleryConfig, galleryId, showErrorAlert, Galleries, galleryPhotos]);
@@ -153,56 +156,8 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
     showErrorAlert(error);
   }
 
-  const images = useMemo(() => {
-    if (galleryPhotos?.length > 0 && gallerySite) {
-      // build list of images for gallery
-      console.debug(`Build list of images for gallery control...`);
-      const list = [];
-      for (const photo of galleryPhotos) {
-        if (photo.PhotoFile && gallerySite) {
-          // new format upload
-          list.push({
-            original: `${gallerySite.SiteRootUrl}/${photo.PhotoFile}`,
-            thumbnail: `${gallerySite.SiteRootUrl}/${photo.PhotoFile}`,
-          })
-        } else if (photo.PhotoSmall && photo.PhotoLarge) {
-          list.push({
-            original: `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`,
-            thumbnail: `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoSmall}`,
-          })
-        }
-      }
-      console.debug(`Built list of ${list.length} images.`);
-      return list;
-    } else return [];
-  }, [galleryPhotos, gallerySite]);
-
-  useEffect(() => {
-    // keep current photo in sync with gallery display
-    console.debug(`Checking current photo.`);
-    if (!currentPhoto && galleryPhotos?.length > 0) {
-      console.debug(`Setting current photo to first.`);
-      setCurrentPhoto(galleryPhotos[0]);
-    } else if (currentPhoto && galleryPhotos?.length === 0) {
-      console.debug(`Setting current photo to null.`);
-      setCurrentPhoto(null);
-    } else if (currentPhoto && galleryPhotos.length > 0) {
-      const index = galleryRef.current?.getCurrentIndex();
-      if (index >= 0 && currentPhoto.PhotoID !== galleryPhotos[index].PhotoID) {
-        for (let i = 0; i < galleryPhotos.length; i++) {
-          if (galleryPhotos[i].PhotoID === currentPhoto.PhotoID) {
-            console.debug(`Sliding to current photo.`);
-            galleryRef.current?.slideToIndex(i)
-          }
-        }
-      }
-    }
-  }, [galleryPhotos, currentPhoto]);
-
-  const galleryRef = useRef(null);
-
-  function onSlide(currentIndex) {
-    setCurrentPhoto(galleryPhotos[currentIndex]);
+  function handlePhotoChanged(photo) {
+    setCurrentPhoto(photo);
   }
 
   function onDeletePhoto() {
@@ -275,11 +230,9 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
         e.stopPropagation()
       }}
     >
-      {images?.length > 0 && (<Suspense>
-        <ImageGallery items={images} ref={galleryRef} onSlide={onSlide}/>
-      </Suspense>)}
+      <Gallery gallerySite={gallerySite} galleryPhotos={galleryPhotos} onPhotoChanged={handlePhotoChanged}/>
       {canAddPhotos && (<>
-        {images && images.length === 0 && (
+        {galleryPhotos && galleryPhotos.length === 0 && (
           <div className={'Editor EmptyElement'} style={{height: '200px'}}>(Empty Gallery)</div>
         )}
         <FileDropTarget
@@ -290,7 +243,7 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
           multiple={true}
         />
         <div
-          className="EditGalleryPhoto Editor dropdown"
+          className="EditGalleryPhoto Editor dropdown m-1"
           hidden={supportsHover}
           ref={buttonRef}
         >
