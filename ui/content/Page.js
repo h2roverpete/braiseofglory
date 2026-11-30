@@ -4,6 +4,7 @@ import {useRestApi} from "../../api/RestApi";
 import FormEditor from "../editor/FormEditor";
 import {useAuth} from "../../auth/AuthProvider";
 import {Permission, Resource} from "../../auth/Permissions";
+import './Page.css';
 
 const AddExtrasModal = lazy(() => import("../extras/AddExtrasModal"));
 
@@ -18,16 +19,14 @@ export const PageContext = createContext(
  *
  * @property {[JSX.Element]} children   Child elements.
  * @property {number} [pageId]          Specific page ID to display.
- * @property {Error} [error]            Display error instead of page content.
- * @property {boolean} [login]          User is logging in or out.
  *
  * @returns {JSX.Element}
  * @constructor
  */
-export default function Page({children, pageId, error, login}) {
+export default function Page({children, pageId}) {
 
   // imports
-  const {outlineData, buildBreadcrumbs} = useSiteContext();
+  const {metaPages, outlineData} = useSiteContext();
   const {Pages, Extras} = useRestApi();
   const {hasPermission} = useAuth();
 
@@ -37,51 +36,43 @@ export default function Page({children, pageId, error, login}) {
   const [sectionData, setSectionData] = useState(/** @type {PageSectionData[]} */ null);
   const [showAddExtraModal, setShowAddExtraModal] = useState(false);
   const [extraPageSectionId, setExtraPageSectionId] = useState(0);
-  const [canEdit, setCanEdit] = useState(false);
+
+  const canEdit = hasPermission(Resource.PAGE, Permission.EDIT);
 
   useEffect(() => {
-    setCanEdit(hasPermission?.(Resource.PAGE, Permission.EDIT));
-  }, [setCanEdit, hasPermission]);
-
-  useEffect(() => {
-    // extract this page from outline data, don't load from DynamoDB
-    if (pageId !== pageData?.PageID && outlineData) {
+    if (outlineData && pageId > 0 && pageId !== pageData?.PageID) {
+      // page ID > 0 is a content page, refresh from outline data
       for (const page of outlineData) {
         if (page.PageID === pageId) {
+          // update page data
           setPageData(page);
-          console.debug(`Loaded page ${pageId} data.`);
-          break;
+          setBreadcrumbs(buildBreadcrumbs(outlineData, page.ParentID));
+          // clear section data while loading
+          setSectionData(null);
+          Pages.getPageSections(pageId).then((sections) => {
+            Extras.getPageExtras(pageId).then((extras) => {
+              sections.forEach((section) => {
+                section.Extras = extras.filter((extra) => extra.PageSectionID === section.PageSectionID).sort((a, b) => a.ExtraSeq - b.ExtraSeq)
+              })
+              // set new page content
+              setSectionData(sections);
+            })
+          })
+          return;
+        }
+      }
+    } else if (metaPages && pageId < 0 && pageId !== pageData?.PageID) {
+      // page ID < 0 is a meta page, refresh from metas list
+      for (const page of metaPages) {
+        if (page.id === pageId) {
+          setPageData({PageID: page.id, PageTitle: page.title, PageContent: page.content});
+          setSectionData(null);
+          setBreadcrumbs([]);
+          return;
         }
       }
     }
-  }, [pageId, pageData, outlineData]);
-
-  useEffect(() => {
-    // load page sections from DynamoDB
-    if (pageId && pageId !== pageData?.PageID) {
-      Pages.getPageSections(pageId).then((sections) => {
-        console.debug(`Loaded page ${pageId} sections.`);
-        Extras.getPageExtras(pageId).then((extras) => {
-          console.debug(`Loaded page ${pageId} extras.`);
-          sections.forEach((section) => {
-            section.Extras = extras.filter((extra) => extra.PageSectionID === section.PageSectionID);
-          })
-          // set new page content
-          setSectionData(sections);
-        })
-      })
-      // clear page until data loads
-      setSectionData([]);
-    }
-  }, [pageId, pageData, Pages, sectionData, Extras]);
-
-  useEffect(() => {
-    // build breadcrumbs at the page level for slider pages
-    if (!breadcrumbs && pageData && outlineData) {
-      // build breadcrumb data
-      setBreadcrumbs(buildBreadcrumbs(outlineData, pageData.ParentID));
-    }
-  }, [pageData, outlineData, breadcrumbs, buildBreadcrumbs]);
+  }, [pageId, pageData, metaPages, outlineData, Extras, Pages]);
 
   const addPageSection = useCallback((newData) => {
     /** @type {PageSectionData[]} */
@@ -159,6 +150,55 @@ export default function Page({children, pageId, error, login}) {
     setSectionData([...sectionData]);
   }, [sectionData, setSectionData]);
 
+  const moveExtraUp = useCallback((extra) => {
+    const section = sectionData.find((section) => section.PageSectionID === extra.PageSectionID);
+    if (section) {
+      let swap;
+      for (const item of section.Extras) {
+        if (item.ExtraID === extra.ExtraID) {
+          break;
+        } else {
+          swap = item;
+        }
+      }
+      if (swap) {
+        const savedSeq = swap.ExtraSeq;
+        swap.ExtraSeq = extra.ExtraSeq;
+        extra.ExtraSeq = savedSeq;
+        const now = new Date().toISOString();
+        swap.Modified = now;
+        extra.Modified = now;
+        section.Extras.sort((a, b) => a.ExtraSeq - b.ExtraSeq);
+      }
+      updatePageSection({...section});
+    }
+  }, [sectionData, updatePageSection]);
+
+  const moveExtraDown = useCallback((extra) => {
+    const section = sectionData.find((section) => section.PageSectionID === extra.PageSectionID);
+    if (section) {
+      let swap;
+      section.Extras.reverse();
+      for (const item of section.Extras) {
+        if (item.ExtraID === extra.ExtraID) {
+          break;
+        } else {
+          swap = item;
+        }
+      }
+      if (swap) {
+        const savedSeq = swap.ExtraSeq;
+        swap.ExtraSeq = extra.ExtraSeq;
+        extra.ExtraSeq = savedSeq;
+        const now = new Date().toISOString();
+        swap.Modified = now;
+        extra.Modified = now;
+        section.Extras.sort((a, b) => a.ExtraSeq - b.ExtraSeq);
+      }
+      updatePageSection({...section});
+    }
+  }, [sectionData, updatePageSection]);
+
   const addExtraModal = useCallback(({pageSectionId}) => {
     setShowAddExtraModal(true);
     setExtraPageSectionId(pageSectionId);
@@ -171,8 +211,6 @@ export default function Page({children, pageId, error, login}) {
         pageData: pageData,
         sectionData: sectionData,
         breadcrumbs: breadcrumbs,
-        login: login === true,
-        error: error,
         setPageData: setPageData,
         setSectionData: setSectionData,
         updatePageSection: updatePageSection,
@@ -182,11 +220,13 @@ export default function Page({children, pageId, error, login}) {
         addExtraToPage: addExtraToPage,
         removeExtraFromPage: removeExtraFromPage,
         updateExtra: updateExtra,
+        moveExtraUp: moveExtraUp,
+        moveExtraDown: moveExtraDown,
       }}
     >
       {canEdit && showAddExtraModal && (
         <FormEditor>
-          <Suspense fallback={<></>}>
+          <Suspense>
             <AddExtrasModal
               show={showAddExtraModal}
               onHide={() => setShowAddExtraModal(false)}
@@ -204,4 +244,23 @@ export default function Page({children, pageId, error, login}) {
 
 export function usePageContext() {
   return useContext(PageContext)
+}
+
+/**
+ * Build breadcrumb array from site outline.
+ *
+ * @param outlineData {[OutlineData]}
+ * @param parentId {number}
+ */
+function buildBreadcrumbs(outlineData, parentId) {
+  const breadcrumbs = [];
+  if (outlineData && parentId) {
+    for (let i = outlineData.length - 1; i >= 0; i--) {
+      if (outlineData[i].PageID === parentId) {
+        breadcrumbs.push(outlineData[i]);
+        parentId = outlineData[i].ParentID;
+      }
+    }
+  }
+  return breadcrumbs.reverse();
 }

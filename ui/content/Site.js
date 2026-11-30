@@ -1,15 +1,25 @@
-import React, {createContext, useCallback, useContext, useEffect, useState} from 'react';
+import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useState} from 'react';
 import ReactGA from 'react-ga4';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.js';
-import {Route, Routes, useLocation, useNavigate} from "react-router";
+import {Route, Routes, useLocation} from "react-router";
 import {useRestApi} from "../../api/RestApi";
-import Logout from '../../auth/Logout';
-import SiteEditor from "../editor/SiteEditor";
-import {Alert} from "react-bootstrap";
+import {Alert, Spinner} from "react-bootstrap";
 import Head from "./Head";
 import {useAuth} from "../../auth/AuthProvider";
 import {Permission, Resource} from "../../auth/Permissions";
+import {Outline} from "framework/util/OutlineUtil"
+import './Site.css';
+
+const SiteEditor = lazy(() => import("../editor/SiteEditor"));
+const UserProfilePage = lazy(() => import("../../auth/UserProfilePage"));
+const UserAdminPage = lazy(() => import("../../auth/UserAdminPage"));
+const Login = lazy(() => import("../../auth/Login"));
+const Logout = lazy(() => import("../../auth/Logout"));
+const Error404 = lazy(() => import("../../util/Error404"));
+const SmsAdminPage = lazy(() => import("../sms/SmsAdminPage"));
+const LivestreamAdminPage = lazy(() => import("../livestream/LivestreamAdminPage"));
+const GuestBookAdminPage = lazy(() => import("../guestbook/GuestBookAdminPage"));
+const GalleryAdminPage = lazy(() => import("../gallery/GalleryAdminPage"));
 
 /**
  * @typedef ErrorData
@@ -19,6 +29,13 @@ import {Permission, Resource} from "../../auth/Permissions";
  */
 
 export const SiteContext = createContext({});
+
+/**
+ * @typedef MetaPage
+ * @property {string} name
+ * @property {string} path
+ * @property {JSX.Element} content
+ */
 
 /**
  * @typedef SiteProps
@@ -40,22 +57,67 @@ export const SiteContext = createContext({});
 export default function Site(props) {
 
   // imports
-  const navigate = useNavigate();
   const location = useLocation();
   const {Sites} = useRestApi();
   const {hasPermission} = useAuth();
 
   // states
-  const [siteData, setSiteData] = useState(null);
+  const [siteData, setSiteData] = useState(/** @type SiteData */ null);
   const [outlineData, setOutlineData] = useState(/** @type {[OutlineData]|null} */ null);
-  const [error, __setError__] = useState(null); // use public setter, not __setError__
   const [alert, setAlert] = useState('');
   const [currentPage, setCurrentPage] = useState(null);
   const [prevPage, setPrevPage] = useState(null);
   const [nextPage, setNextPage] = useState(null);
-  const [breadcrumbs, setBreadcrumbs] = useState([]);
   const [canEdit, setCanEdit] = useState(false);
   const [canBrowseProtected, setCanBrowseProtected] = useState(false);
+  const [metaPages] = useState([
+    {
+      name: 'user',
+      id: -1,
+      title: 'User Profile',
+      path: '/admin/user',
+      content: <Suspense><UserProfilePage/></Suspense>
+    },
+    {
+      name: 'users',
+      id: -2,
+      title: 'Manage Site Users',
+      path: '/admin/users',
+      content: <Suspense><UserAdminPage/></Suspense>
+    },
+    {
+      name: 'sms',
+      id: -3,
+      title: 'Manage Messaging',
+      path: '/admin/sms',
+      content: <Suspense><SmsAdminPage/></Suspense>
+    },
+    {name: 'login', id: -4, title: 'Log In', path: '/login', content: <Suspense><Login/></Suspense>},
+    {name: 'logout', id: -5, title: 'Log Out', path: '/logout', content: <Suspense><Logout/></Suspense>},
+    {
+      name: 'galleries',
+      id: -6,
+      title: 'Manage Photo Galleries',
+      path: '/admin/galleries',
+      content: <Suspense><GalleryAdminPage siteId={siteData?.SiteID}/></Suspense>
+    },
+    {
+      name: 'livestreams',
+      id: -7,
+      title: 'Manage Livestreams',
+      path: '/admin/livestreams',
+      content: <Suspense><LivestreamAdminPage siteId={siteData?.SiteID}/></Suspense>
+    },
+    {
+      name: 'guestbooks',
+      id: -8,
+      title: 'Manage Guest Books',
+      path: '/admin/guestbooks',
+      content: <Suspense><GuestBookAdminPage siteId={siteData?.SiteID}/></Suspense>
+    },
+    {name: 'error', id: -9, title: 'Error 404 - Not Found', path: '*', content: <Suspense><Error404/></Suspense>}
+  ]);
+  const [redirect, setRedirect] = useState(0);
 
   useEffect(() => {
     setCanEdit(hasPermission?.(Resource.SITE, Permission.EDIT));
@@ -66,33 +128,46 @@ export default function Site(props) {
   let cfmPageId = parseInt(params.get('pageid'));
 
   useEffect(() => {
-    if (siteData?.SiteTheme)
-      document.body.setAttribute('data-bs-theme', siteData.SiteTheme);
+    if (siteData?.SiteTheme) {
+      document.documentElement.setAttribute('data-bs-theme', siteData.SiteTheme);
+    }
   }, [siteData]);
 
   useEffect(() => {
-    // get current page and breadcrumbs from new pathname
-    if (location.pathname === '/login') {
-      setCurrentPage(null);
-      setBreadcrumbs(null);
-    } else if (outlineData) {
-      console.debug(`Update current page.`);
+    // get current page from new pathname
+    if (outlineData) {
       if (location.pathname === '/') {
+        if (redirect > 0) {
+          // find redirect page
+          for (const page of outlineData) {
+            if (page.PageID === redirect) {
+              setCurrentPage(page);
+              return;
+            }
+          }
+          // redirect not found, fall through to home page
+        }
+        // set home page
         setCurrentPage(outlineData[0]);
-        console.debug(`Set current page to home page.`);
       } else {
         for (const page of outlineData) {
           if (page.PageRoute === location.pathname || page.PageID === cfmPageId) {
             setCurrentPage(page);
-            const crumbs = buildBreadcrumbs(outlineData, page.ParentID);
-            setBreadcrumbs(crumbs);
-            console.debug(`Set current page to ${page.PageID}.`);
-            break;
+            return;
           }
         }
+        for (const page of metaPages) {
+          if (page.path === location.pathname || page.path === "*") {
+            // current page or fallback page
+            setCurrentPage({PageID: page.id, PageTitle: page.title, PageContent: page.content});
+            return;
+          }
+        }
+        // page not found in outline or meta pages
+        setCurrentPage({PageID: 0});
       }
     }
-  }, [location.pathname, outlineData, setCurrentPage, cfmPageId]);
+  }, [location.pathname, metaPages, outlineData, setCurrentPage, cfmPageId, redirect]);
 
   useEffect(() => {
     // Google Analytics, if provided.
@@ -102,28 +177,28 @@ export default function Site(props) {
   }, [siteData]);
 
   /**
-   * Display the site in an error state.
-   * @param {ErrorData} errorData
-   */
-  const setError = useCallback((errorData) => {
-    // use stringify for deep compare
-    if (JSON.stringify(errorData) !== JSON.stringify(error)) {
-      __setError__(errorData);
-      if (errorData) {
-        // if setting non-null error, then redirect navigation
-        navigate('/error');
-      }
-    }
-  }, [navigate, error]);
-
-  /**
    * Display an error alert.
-   * @param {ErrorData} errorData
+   *
+   * Meant to be a replacement for console.error(text,Error)
+   * or just pass the Error.
+   *
+   * @param {Error | String} error    Prompt string or Error.
+   * @param {Error} exception         Error to show after prompt string.
    */
-  const showErrorAlert = useCallback((text, error) => {
-    // use stringify for deep compare
-    if (alert !== text) {
-      setAlert(`${text} ${error ? error.message : ''}`);
+  const showErrorAlert = useCallback((error, exception) => {
+    let msg;
+    if (typeof error === 'string' || error instanceof String) {
+      if (alert !== error) {
+        msg = `${error} ${exception?.response?.data?.message ? exception.response.data.message : exception?.message ? exception.message : ''}`;
+      }
+    } else if (error?.response?.data?.message) {
+      //
+      msg = error.response.data.message;
+    } else if (error.message) {
+      msg = error.message;
+    }
+    if (msg && alert !== msg) {
+      setAlert(msg);
     }
   }, [alert]);
 
@@ -145,38 +220,10 @@ export default function Site(props) {
     </Alert>
     : <></>;
 
-  // set error from props if defined
-  useEffect(() => {
-    if (props.error) {
-      setError(props.error)
-    }
-  }, [props.error, setError]);
-
-  /**
-   * Retrieve child pages of the specified page.
-   *
-   * @param pageId {number}         Page ID to get children from.
-   * @param [showHidden] {boolean}  Return hidden pages? (default=false)
-   * @returns {[OutlineData]}       Children, or an empty array if no child pages.
-   */
-  function getChildren(pageId, showHidden) {
-    const result = [];
-    if (outlineData) {
-      outlineData.map((item) => {
-        if (item.ParentID === pageId && ((!item.PageHidden) || showHidden) && (!item.RequiresLogin || canBrowseProtected)) {
-          result.push(item);
-        }
-        return item;
-      })
-    }
-    return result;
-  }
-
   useEffect(() => {
     if (!siteData) {
       // load site data
       Sites.getSite().then((data) => {
-        console.debug(`Loaded site ${data.SiteID}.`);
         setSiteData(data);
       }).catch(err => console.error(`Error loading site.`, err));
     }
@@ -186,22 +233,22 @@ export default function Site(props) {
     if (!outlineData) {
       // load site outline
       Sites.getSiteOutline().then((data) => {
-        console.debug(`Loaded site outline.`);
         setOutlineData(buildOutline(data));
       }).catch(err => console.error(`Error loading outline.`, err));
     }
   }, [Sites, outlineData]);
 
-  let redirect;
-  if (props.redirects && window.location.pathname === '/') {
-    // search for page redirect matches
-    for (const item of props.redirects) {
-      if (item.hostname === window.location.hostname) {
-        console.debug(`Redirecting ${item.hostname} to page ${item.pageId}.`);
-        redirect = item;
+  useEffect(() => {
+    if (props.redirects && window.location.pathname === '/') {
+      // search for page redirect matches
+      for (const item of props.redirects) {
+        if (item.hostname === window.location.hostname) {
+          setRedirect(item.pageId)
+        }
       }
     }
-  }
+  }, [props.redirects, setRedirect])
+
 
   useEffect(() => {
     // build next & prev page for navigation
@@ -224,178 +271,45 @@ export default function Site(props) {
     }
   }, [outlineData, currentPage, hasPermission]);
 
-
-  /**
-   * Refresh a page in the site outline.
-   * @param {PageData} pageData
-   */
-  function updateOutlineData(pageData) {
-    if (outlineData) {
-      const newOutlineData = [];
-      outlineData.map((item) => {
-        newOutlineData.push(item);
-        if (item.PageID === pageData.PageID) {
-          item.PageTitle = pageData.PageTitle;
-          item.NavTitle = pageData.NavTitle;
-          item.PageHidden = pageData.PageHidden;
-        }
-        return item;
-      })
-      setOutlineData(buildOutline(newOutlineData));
-    }
-  }
-
-  const deletePageFromOutline = useCallback((pageId) => {
-    if (outlineData) {
-      const newOutlineData = [];
-      outlineData.map((item) => {
-        if (item.PageID !== pageId) {
-          newOutlineData.push(item);
-        }
-        return item;
-      })
-      setOutlineData(buildOutline(newOutlineData));
-    }
-  }, [outlineData, setOutlineData]);
-
-  const addPageToOutline = useCallback((pageData) => {
-    if (outlineData && pageData) {
-      console.debug(`Add page ${pageData.PageID} to outline.`)
-      const newOutlineData = [...outlineData, pageData];
-      setOutlineData(buildOutline(newOutlineData));
-    } else {
-      console.error(`Can't add page to outline. Outline or page data are null.`);
-    }
-  }, [outlineData, setOutlineData]);
-
-  const movePageBefore = useCallback((pageData, beforePageData) => {
-    console.debug(`Move page '${pageData.PageTitle} (${pageData.ParentID},${pageData.OutlineSeq})' before '${beforePageData.PageTitle} (${beforePageData.ParentID},${beforePageData.OutlineSeq})'`);
-    const newOutlineData = outlineData.map((item) => {
-      if (item.PageID === pageData.PageID) {
-        const changedItem = {...item};
-        changedItem.OutlineSeq = beforePageData.OutlineSeq;
-        changedItem.ParentID = beforePageData.ParentID;
-        changedItem.OutlineLevel = beforePageData.OutlineLevel;
-        return changedItem;
-      } else if (item.ParentID === beforePageData.ParentID && item.OutlineSeq >= beforePageData.OutlineSeq) {
-        // increment outline sequence
-        const changedItem = {...item};
-        changedItem.OutlineSeq++;
-        return changedItem;
-      } else {
-        // no change
-        return item;
-      }
-    });
-    setOutlineData(buildOutline(newOutlineData));
-  }, [outlineData]);
-
-  const movePageAfter = useCallback((pageData, afterPageData) => {
-    console.debug(`Move page '${pageData.PageTitle} (${pageData.ParentID},${pageData.OutlineSeq})' after '${afterPageData.PageTitle} (${afterPageData.ParentID},${afterPageData.OutlineSeq})'`);
-    const newOutlineData = outlineData.map((item) => {
-      if (item.PageID === pageData.PageID) {
-        const changedItem = {...item};
-        changedItem.OutlineSeq = afterPageData.OutlineSeq + 1;
-        changedItem.ParentID = afterPageData.ParentID;
-        changedItem.OutlineLevel = afterPageData.OutlineLevel;
-        return changedItem;
-      } else if (item.ParentID === afterPageData.ParentID && item.OutlineSeq > afterPageData.OutlineSeq) {
-        // increment outline sequence
-        const changedItem = {...item};
-        changedItem.OutlineSeq++;
-        return changedItem;
-      } else {
-        // no change
-        return item;
-      }
-    });
-    setOutlineData(buildOutline(newOutlineData));
-  }, [outlineData, setOutlineData]);
-
-  const makeChildOf = useCallback((pageData, parentPageData) => {
-    console.debug(`Make page '${pageData.PageTitle} (${pageData.ParentID},${pageData.OutlineSeq})' child of '${parentPageData.PageTitle} (${parentPageData.ParentID},${parentPageData.OutlineSeq})'`);
-    const newOutlineData = outlineData.map((item) => {
-      if (item.PageID === pageData.PageID) {
-        const changedItem = {...item};
-        changedItem.OutlineSeq = 1;
-        changedItem.ParentID = parentPageData.PageID;
-        changedItem.OutlineLevel = parentPageData.OutlineLevel + 1;
-        return changedItem;
-      } else if (item.ParentID === parentPageData.PageID) {
-        // increment outline sequence
-        const changedItem = {...item};
-        changedItem.OutlineSeq++;
-        return changedItem;
-      } else {
-        // no change
-        return item;
-      }
-    });
-    setOutlineData(buildOutline(newOutlineData));
-  }, [outlineData, setOutlineData]);
-
   // set up routes (or catchall if outline is not yet loaded)
   const content = outlineData ? (
     <Routes>
-      <Route
-        path="/login"
-        element={<props.pageElement login={true}/>
-        }
-      />
-      <Route
-        path="/logout"
-        element={<Logout/>}
-      />
-      <>{error && (
-        // error page display
-        <Route
-          path="/error"
-          element={<props.pageElement error={error}/>
-          }
-        />
-      )}</>
-      <>{outlineData && (
-        <>
-          <>{cfmPageId && (
-            // legacy coldfusion page
-            <Route
-              path="/page.cfm"
-              element={<props.pageElement pageId={cfmPageId}/>}
-            />
-          )}</>
-          {redirect ? (
-            // redirect root for an alternate domain
+      {outlineData && (<>
+        {cfmPageId && (
+          // legacy coldfusion page
+          <Route
+            path="/page.cfm"
+            element={<props.pageElement pageId={cfmPageId}/>}
+          />
+        )}
+        {redirect ? (
+          // redirect root for an alternate domain
+          <Route
+            path="/"
+            element={<props.pageElement pageId={redirect.pageId}/>}
+          />
+        ) : (<>
+          {outlineData?.length > 0 && (
             <Route
               path="/"
-              element={<props.pageElement pageId={redirect.pageId}/>}
+              element={<props.pageElement pageId={outlineData[0].PageID}/>}
             />
-          ) : (<>
-            {outlineData?.length > 0 && (
-              <Route
-                path="/"
-                element={<props.pageElement pageId={outlineData[0].PageID}/>}
-              />
-            )}
-          </>)}
-          {outlineData.map((page) => (
-            // all pages in site outline
-            <Route
-              path={page.PageRoute}
-              element={<props.pageElement pageId={page.PageID}
-              />}
-            />
-          ))}
-          {/* catchall to display 404 errors when route not matched */}
+          )}
+        </>)}
+        {outlineData.map((page) => (
+          // all pages in site outline
           <Route
-            path="*"
-            element={<props.pageElement
-              error={{
-                title: "404 Not Found",
-                description: "The content you are looking for was not found. Please select a topic on the navigation bar to browse the site."
-              }}/>}
+            path={page.PageRoute}
+            element={<props.pageElement pageId={page.PageID}/>}
           />
-        </>
-      )}</>
+        ))}
+        {metaPages.map((meta) => (
+          <Route
+            path={meta.path}
+            element={<props.pageElement pageId={meta.id}/>}
+          />
+        ))}
+      </>)}
       {props.children}
     </Routes>
   ) : (
@@ -412,35 +326,34 @@ export default function Site(props) {
     siteData: siteData,
     setSiteData: setSiteData,
     Outline: {
-      deletePage: deletePageFromOutline,
-      addPage: addPageToOutline,
-      movePageBefore: movePageBefore,
-      movePageAfter: movePageAfter,
-      makeChildOf: makeChildOf,
-      updatePage: updateOutlineData,
+      deletePage: (pageData) => setOutlineData(Outline.deletePage(pageData, outlineData)),
+      addPage: (pageData) => setOutlineData(Outline.addPage(pageData, outlineData)),
+      movePageBefore: (page1, page2) => setOutlineData(Outline.movePageBefore(page1, page2, outlineData)),
+      movePageAfter: (page1, page2) => setOutlineData(Outline.movePageAfter(page1, page2, outlineData)),
+      makeChildOf: (page1, page2) => setOutlineData(Outline.makeChildOf(page1, page2, outlineData)),
+      updatePage: (pageData) => setOutlineData(Outline.updatePage(pageData, outlineData))
     },
     outlineData: outlineData,
-    error: error,
-    setError: setError,
+    metaPages: metaPages,
     showErrorAlert: showErrorAlert,
-    getChildren: getChildren,
+    getChildren: (pageId) => Outline.getChildren(pageId, outlineData, false, canBrowseProtected),
     currentPage: currentPage,
     prevPage: prevPage,
     nextPage: nextPage,
-    breadcrumbs: breadcrumbs,
-    buildBreadcrumbs: buildBreadcrumbs,
   };
 
   if (canEdit) {
     return (
       <SiteContext value={siteContext}>
         <Head/>
-        <SiteEditor>
-          <div className="Site" data-testid="Site">
-            {content}
-            {alertElement}
-          </div>
-        </SiteEditor>
+        <Suspense fallback={<div className={'PageLoading'}><Spinner/></div>}>
+          <SiteEditor>
+            <div className="Site" data-testid="Site">
+              {content}
+              {alertElement}
+            </div>
+          </SiteEditor>
+        </Suspense>
       </SiteContext>
     );
   } else {
@@ -498,21 +411,3 @@ function setCharAt(str, index, chr) {
   return str.substring(0, index) + chr + str.substring(index + 1);
 }
 
-/**
- * Build breadcrumb array from site outline.
- *
- * @param outlineData {[OutlineData]}
- * @param parentId {number}
- */
-function buildBreadcrumbs(outlineData, parentId) {
-  const breadcrumbs = [];
-  if (outlineData && parentId) {
-    for (let i = outlineData.length - 1; i >= 0; i--) {
-      if (outlineData[i].PageID === parentId) {
-        breadcrumbs.push(outlineData[i]);
-        parentId = outlineData[i].ParentID;
-      }
-    }
-  }
-  return breadcrumbs.reverse();
-}

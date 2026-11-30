@@ -6,27 +6,29 @@ import {useSiteContext} from "./Site";
 import Page from "./Page";
 import {useEffect, useState} from "react";
 import {useLocation, useNavigate} from "react-router";
+import {useAuth} from "../../auth/AuthProvider";
+import {Resource, Permission} from "../../auth/Permissions";
+import './PageSwiper.css';
 
-export default function PageSwiper(props) {
+export default function PageSwiper({children}) {
 
   // imports
-  const {outlineData, error, currentPage} = useSiteContext();
+  const {outlineData, currentPage} = useSiteContext();
   const navigate = useNavigate();
   const location = useLocation();
+  const {hasPermission} = useAuth();
 
   // states
   const [swipePages, setSwipePages] = useState(/** @type {OutlineData[]} */ []);
   const [swiperInstance, setSwiperInstance] = useState(null);
-  const [showCurrentPage, setShowCurrentPage] = useState(false);
 
   useEffect(() => {
     if (outlineData) {
-      setSwipePages(outlineData.filter((page) => !page.PageHidden && !page.HasChildren));
+      setSwipePages(outlineData.filter((page) => (!page.PageHidden || currentPage?.PageID === page.PageID) && !page.HasChildren && (!page.RequiresLogin || hasPermission(Resource.PAGE, Permission.BROWSE_PROTECTED))));
     }
-  }, [outlineData, setSwipePages]);
+  }, [outlineData, setSwipePages, hasPermission]);
 
   useEffect(() => {
-    setShowCurrentPage(false);
     if (swiperInstance && currentPage) {
       let currentSlideIndex = -1;
       // find a swiper page to display
@@ -41,9 +43,6 @@ export default function PageSwiper(props) {
           currentSlideIndex,
           Math.abs(swiperInstance.realIndex - currentSlideIndex) === 1 ? 500 : 0
         );
-      } else if (currentSlideIndex === -1 && currentPage) {
-        // display a hidden page for editing
-        setShowCurrentPage(true);
       }
     }
   }, [currentPage, swiperInstance, swipePages]);
@@ -56,8 +55,9 @@ export default function PageSwiper(props) {
     }
   };
 
-  return (<>{error || props.login || showCurrentPage ? (
-    <Page {...props}/>
+  return (<>{currentPage?.PageContent ? (
+    // meta page, replace swiper with a static page
+    <Page pageId={currentPage.PageID}>{children}</Page>
   ) : (
     <Swiper
       modules={[Virtual]}
@@ -68,11 +68,14 @@ export default function PageSwiper(props) {
         margin: 0,
       }}
       virtual
+      className="PageSwiper"
     >
       <>
         {swipePages?.map((page, index) =>
           <SwiperSlide key={page.PageID} virtualIndex={index}>
-            <Page {...props} pageId={page.PageID}/>
+            <Page pageId={page.PageID}>
+              {children}
+            </Page>
           </SwiperSlide>
         )}
       </>

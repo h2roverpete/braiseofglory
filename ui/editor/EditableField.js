@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from "react";
 import EditButtons, {EditAction} from "./EditButtons";
-import {Button, Modal, ModalBody, ModalFooter, ModalHeader} from "react-bootstrap";
+import {Button, Modal, ModalBody} from "react-bootstrap";
 import AlignButtons, {AlignAction} from "./AlignButtons";
 import {useTouchContext} from "../../util/TouchProvider";
 
@@ -31,6 +31,7 @@ import {useTouchContext} from "../../util/TouchProvider";
  * @property {function()} onCancel          Called when editing is canceled.
  * @property {boolean} [allowEnterKey]      Allow user to press enter key while editing (instead of committing changes)
  * @property {boolean} [showEditButton]     Show edit button? (If false, parent needs to call startEditing() in API)
+ * @property {string} [editTooltip]         Tooltip text for the edit button
  * @property {boolean} [alwaysShow]         Always show the field, even if empty (reserves layout space)
  * @property {function(EditableAPI)} [api]  Function to receive editable API.
  *
@@ -45,6 +46,7 @@ export default function EditableField(
     onCancel,
     allowEnterKey,
     showEditButton,
+    editTooltip,
     alwaysShow,
     api,
     canEdit = false,
@@ -261,6 +263,7 @@ export default function EditableField(
             callback={editCallback}
             editing={isEditing}
             showEditButton={showEditButton}
+            tooltip={editTooltip}
             hidden={!isEditing && supportsHover && hideEditButtons}
           />
         </div>
@@ -268,15 +271,16 @@ export default function EditableField(
           show={showConfirmation}
           onHide={onHideConfirmation}
           className={'Editor'}
+          size={'sm'}
         >
-          <ModalHeader>
+          <ModalBody>
             <h5>Leaving Edit Mode</h5>
-          </ModalHeader>
-          <ModalBody>Do you want to save your changes?</ModalBody>
-          <ModalFooter>
-            <Button size={'sm'} variant="secondary" onClick={() => cancelEditing()}>Cancel</Button>
-            <Button size={'sm'} variant="primary" onClick={() => commitEdits()}>Save</Button>
-          </ModalFooter>
+            <div>Do you want to save your changes?</div>
+            <div className={'d-flex justify-content-end align-items-center gap-3 mt-3'}>
+              <Button size={'sm'} variant="secondary" onClick={() => cancelEditing()}>Cancel</Button>
+              <Button size={'sm'} variant="primary" onClick={() => commitEdits()}>Save</Button>
+            </div>
+          </ModalBody>
         </Modal>
       </>
     ) : (

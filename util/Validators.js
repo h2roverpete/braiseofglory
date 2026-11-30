@@ -10,6 +10,18 @@ export function isValidEmail(email) {
 }
 
 /**
+ * Is the provided string a valid phone number? (including country code)
+ *
+ * @param phone {string}  Email to test.
+ *
+ * @returns {boolean} Is a valid phone number?
+ */
+export function isValidPhoneNumber(phone) {
+  const number = phone?.replaceAll(/[^0-9+]/g, "");
+  return (number?.length === 12 && number.startsWith('+1'));
+}
+
+/**
  * Is the provided string a valid URL?
  * (Includes IP addresses and localhost URLs)
  *
@@ -46,9 +58,21 @@ export function isValidBucketName(bucketName) {
 }
 
 export function isValidInstagramHandle(handle) {
-  return handle && /^@[a-zA-Z0-9\-.]+$/.test(handle);
+  return handle && /^@[a-zA-Z0-9\-_.]+$/.test(handle);
 }
 
 export function isValidYouTubeUrl(url) {
   return url && /^https:\/\/www.youtube.com\/watch\?v=/.test(url);
+}
+
+export function isValidRoute(pageData, outlineData) {
+  if (!pageData.PageRoute || pageData.PageRoute.charAt(0) !== '/' || pageData.PageRoute.match(/^\/[a-z0-9/]+$/) === null) {
+    return false;
+  }
+  for (const page of outlineData) {
+    if (page.PageRoute === pageData.PageRoute && pageData.PageID !== page.PageID) {
+      return false;
+    }
+  }
+  return true;
 }

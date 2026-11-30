@@ -1,11 +1,11 @@
-import {BsArrowsMove} from "react-icons/bs";
-import {useRestApi} from "../../api/RestApi";
-import {usePageContext} from "./Page";
 import {useSiteContext} from "./Site";
-import FileDropTarget, {DropState} from "../editor/FileDropTarget";
-import {Button} from "react-bootstrap";
-import {useRef} from "react";
+import {lazy, useRef, Suspense} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
+import './PageSectionImage.css';
+
+const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
+const {DropState} = lazy(() => import("../editor/FileDropTarget"));
+const PageSectionImageMenu = lazy(() => import("./PageSectionImageMenu"));
 
 /**
  * Display a page section image.
@@ -21,11 +21,17 @@ import {useTouchContext} from "../../util/TouchProvider";
  * @returns {JSX.Element}
  * @constructor
  */
-export default function PageSectionImage({pageSectionData, imageRef, dropRef, onFileSelected, onFilesSelected, canEdit = false}) {
+export default function PageSectionImage(
+  {
+    pageSectionData,
+    imageRef,
+    dropRef,
+    onFileSelected,
+    onFilesSelected,
+    canEdit = false
+  }) {
 
   // imports
-  const {PageSections} = useRestApi();
-  const {updatePageSection} = usePageContext();
   const {supportsHover} = useTouchContext();
   const {siteData, showErrorAlert} = useSiteContext();
 
@@ -34,64 +40,6 @@ export default function PageSectionImage({pageSectionData, imageRef, dropRef, on
 
   if (!pageSectionData.SectionImage) {
     return <></>;
-  }
-
-  function setImageAlign(align) {
-    pageSectionData.ImageAlign = align;
-    console.debug(`Updating image alignment...`);
-    PageSections.insertOrUpdatePageSection(pageSectionData)
-      .then(() => {
-        console.debug(`Updated image alignment.`)
-      })
-      .catch(error => showErrorAlert(`Error updating image alignment.`, error));
-    updatePageSection(pageSectionData);
-  }
-
-  function setImagePosition(position) {
-    pageSectionData.ImagePosition = position;
-    if (position === 'beside' && pageSectionData.ImageAlign !== 'left' && pageSectionData.ImageAlign !== 'right') {
-      // fix alignment to be side by side
-      pageSectionData.ImageAlign = 'right';
-    }
-    console.debug(`Updating image position...`);
-    PageSections.insertOrUpdatePageSection(pageSectionData)
-      .then(() => {
-        console.debug(`Updated image position.`)
-      })
-      .catch(error => showErrorAlert(`Error updating image position.`, error));
-    updatePageSection(pageSectionData);
-  }
-
-  function hideImageFrame(hide) {
-    pageSectionData.HideImageFrame = hide;
-    console.debug(`Updating image frame...`);
-    PageSections.insertOrUpdatePageSection(pageSectionData)
-      .then(() => {
-        console.debug(`Updated image frame.`)
-      })
-      .catch(error => showErrorAlert(`Error updating image frame.`, error));
-    updatePageSection(pageSectionData);
-  }
-
-  function deleteImage() {
-    console.debug(`Deleting section image...`);
-    PageSections.deleteSectionImage(pageSectionData.PageID, pageSectionData.PageSectionID)
-      .then(() => {
-        console.debug(`Deleted section image.`)
-      })
-      .catch(error => showErrorAlert(`Error deleting section image.`, error));
-    pageSectionData.SectionImage = null;
-    updatePageSection(pageSectionData);
-  }
-
-  function setImageWidth(width) {
-    console.debug(`Setting image width to ${width}...`);
-    pageSectionData.ImageWidth = width;
-    PageSections.insertOrUpdatePageSection(pageSectionData)
-      .then(() => {
-        console.debug(`Updated image width.`)
-      }).catch(error => showErrorAlert(`Error updating image width.`, error));
-    updatePageSection(pageSectionData);
   }
 
   /**
@@ -149,28 +97,33 @@ export default function PageSectionImage({pageSectionData, imageRef, dropRef, on
   }
 
   return (
-    <>{pageSectionData?.SectionImage && (
-      <div
-        style={imageDivStyle}
-        className={imageDivClassName}
-        data-testid={`SectionImageDiv-${pageSectionData.PageSectionID}`}
-        onMouseOver={() => {
-          if (canEdit && supportsHover) editButtonRef.current.hidden = false;
-        }}
-        onMouseLeave={() => {
-          if (canEdit && supportsHover) editButtonRef.current.hidden = true;
-        }}
-      >
-        <img
-          className={imageClassName}
-          style={imageStyle}
-          src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
-          alt={pageSectionData.SectionTitle}
-          data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
+    <>
+      {pageSectionData.ImagePosition === 'parallax' ? (<Suspense>
+        <div
+          style={{position: 'relative'}}
           ref={imageRef}
-        />
-        {canEdit && (
-          <>
+          onMouseOver={() => {
+            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+          }}
+          onMouseLeave={() => {
+            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
+          }}>
+          <div
+            className={`SectionImage col-sm-12 mb-3 parallax-image`}
+            style={{
+              backgroundImage: `url(${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage})`,
+              "animation": "linear move-background",
+              "animationDuration": "auto",
+              "animationTimeline": "scroll()"
+            }}
+            onMouseOver={() => {
+              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+            }}
+            onMouseLeave={() => {
+              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
+            }}
+          />
+          {canEdit && (<Suspense>
             <FileDropTarget
               ref={dropRef}
               onFileSelected={onFileSelected}
@@ -180,46 +133,45 @@ export default function PageSectionImage({pageSectionData, imageRef, dropRef, on
                 dropRef.current.setDropState(DropState.HIDDEN);
               }}
             />
-            <div
-              className="EditSectionImage Editor dropdown"
-              ref={editButtonRef}
-              hidden={supportsHover}
-            >
-              <Button
-                variant="secondary"
-                size="sm"
-                className={`EditButton EditImageButton`}
-                type="button"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-              ><BsArrowsMove/></Button>
-              <div className="dropdown-menu Editor" style={{cursor: 'pointer', zIndex: 100}}>
-                {pageSectionData.ImageAlign !== 'left' && (
-                  <span className="dropdown-item" onClick={() => setImageAlign('left')}>Align Left</span>)}
-                {pageSectionData.ImageAlign !== 'center' && pageSectionData.ImagePosition === 'above' && (
-                  <span className="dropdown-item" onClick={() => setImageAlign('center')}>Align Center</span>)}
-                {pageSectionData.ImageAlign !== 'right' && (
-                  <span className="dropdown-item" onClick={() => setImageAlign('right')}>Align Right</span>)}
-                {pageSectionData.ImagePosition !== 'above' && (
-                  <span className="dropdown-item" onClick={() => setImagePosition('above')}>Above Text</span>)}
-                {pageSectionData.ImagePosition !== 'beside' && (
-                  <span className="dropdown-item" onClick={() => setImagePosition('beside')}>Beside Text</span>)}
-                {getImageWidth() > 1 && (
-                  <span className="dropdown-item"
-                        onClick={() => setImageWidth(getImageWidth() - 1)}>Make Smaller</span>)}
-                {getImageWidth() < 12 && (
-                  <span className="dropdown-item"
-                        onClick={() => setImageWidth(getImageWidth() + 1)}>Make Larger</span>)}
-                {pageSectionData.HideImageFrame ?
-                  (<span className="dropdown-item" onClick={() => hideImageFrame(false)}>Show Image Frame</span>) :
-                  (<span className="dropdown-item" onClick={() => hideImageFrame(true)}>Hide Image Frame</span>)
-                }
-                <span className="dropdown-item" onClick={() => deleteImage()}>Delete Image</span>
-              </div>
-            </div>
-          </>
+            <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
+          </Suspense>)}
+        </div>
+      </Suspense>) : (<>
+        {pageSectionData?.SectionImage && (
+          <div
+            style={imageDivStyle}
+            className={imageDivClassName}
+            data-testid={`SectionImageDiv-${pageSectionData.PageSectionID}`}
+            onMouseOver={() => {
+              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+            }}
+            onMouseLeave={() => {
+              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
+            }}
+          >
+            <img
+              className={imageClassName}
+              style={imageStyle}
+              src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
+              alt={pageSectionData.SectionImageDescription}
+              data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
+              ref={imageRef}
+            />
+
+            {canEdit && (<Suspense>
+              <FileDropTarget
+                ref={dropRef}
+                onFileSelected={onFileSelected}
+                onFilesSelected={onFilesSelected}
+                onError={(err) => {
+                  showErrorAlert(err);
+                  dropRef.current.setDropState(DropState.HIDDEN);
+                }}
+              />
+              <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
+            </Suspense>)}
+          </div>
         )}
-      </div>
-    )}</>
-  )
+      </>)}
+    </>);
 }
