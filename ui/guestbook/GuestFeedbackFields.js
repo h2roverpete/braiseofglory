@@ -1,24 +1,26 @@
 import LodgingFields from "./LodgingFields";
 import CustomFields from "./CustomFields";
 import {Col, Form, Row} from "react-bootstrap";
-import {useFormData} from "../editor/FormEditor"
 
 /**
  * Fields for entering guest feedback.
  *
  * @param guestBookConfig {GuestBookConfig}
+ * @param guestFeedbackData {GuestFeedbackData}
+ * @param onChange {DataCallback}
  * @param labelCols {Number}
  * @returns {JSX.Element}
  * @constructor
  */
-function GuestFeedbackFields({guestBookConfig, labelCols}) {
-  const formData = useFormData();
+function GuestFeedbackFields({guestBookConfig, guestFeedbackData, onChange, labelCols}) {
   return (<>
     {guestBookConfig.ShowLodgingFields && (
-      <LodgingFields labelCols={labelCols}/>
+      <LodgingFields lodgingData={guestFeedbackData} onChange={onChange} labelCols={labelCols}/>
     )}
     <CustomFields
       guestBookConfig={guestBookConfig}
+      feedbackData={guestFeedbackData}
+      onChange={onChange}
       labelCols={labelCols}
     />
     {guestBookConfig.ShowFeedback && (
@@ -35,8 +37,13 @@ function GuestFeedbackFields({guestBookConfig, labelCols}) {
             name="FeedbackText"
             id="FeedbackText"
             rows={5}
-            value={formData.edits.FeedbackText || ''}
-            onChange={e => formData.onDataChanged({name: 'FeedbackText', value: e.target.value})}
+            value={guestFeedbackData.FeedbackText}
+            onChange={e => {
+              onChange({
+                name: 'FeedbackText',
+                value: e.target.value
+              })
+            }}
           />
         </Col>
       </Row>

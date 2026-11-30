@@ -1,178 +1,324 @@
-import {Swiper, SwiperSlide} from "swiper/react";
-import {Autoplay, Virtual} from "swiper/modules";
-import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
-import {BsChevronLeft, BsChevronRight, BsFullscreen, BsFullscreenExit, BsPause, BsPlay} from "react-icons/bs";
-import {createPortal} from 'react-dom';
-import 'swiper/css';
+import React, {useEffect, useMemo, useRef, useState} from "react";
+import "react-image-gallery/styles/css/image-gallery.css";
+import ImageGallery from "react-image-gallery";
+import {useRestApi} from "../../api/RestApi";
+import GalleryConfig from "./GalleryConfig";
+import FormEditor from "../editor/FormEditor";
+import './Gallery.css';
+import FileDropTarget, {DropState} from "../editor/FileDropTarget";
+import {useSiteContext} from "../content/Site";
+import {Button} from "react-bootstrap";
+import {BsThreeDotsVertical} from "react-icons/bs";
+import {useTouchContext} from "../../util/TouchProvider";
+import {Permission, Resource} from "../../auth/Permissions";
+import {useAuth} from "../../auth/AuthProvider";
 
-export default function Gallery({gallerySite, galleryPhotos, onPhotoChanged}) {
+/**
+ * Display a photo gallery
+ *
+ * @property {number} galleryId
+ * @property {number} extraId
+ * @returns {JSX.Element}
+ * @constructor
+ */
+export default function Gallery({galleryId, extraId}) {
+
+  // imports
+  const {Galleries} = useRestApi();
+  const {siteData, showErrorAlert} = useSiteContext();
+  const {supportsHover} = useTouchContext();
+  const {hasPermission} = useAuth();
 
   // states
-  const [isFullscreen, setFullscreen] = useState(false);
-  const [isPlaying, setPlaying] = useState(false);
-  const [swiper, setSwiper] = useState(null);
+  const [galleryConfig, setGalleryConfig] = useState(null);
+  const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [currentPhoto, setCurrentPhoto] = useState(null);
+  const [canEdit, setCanEdit] = useState(false);
+  const [canAddPhotos, setCanAddPhotos] = useState(false);
+  const [canAdmin, setCanAdmin] = useState(false);
 
   // refs
-  const galleryFrameRef = useRef(null);
-  const swiperRef = useRef(null);
-
-  // portal wrapper
-  const [portalHost] = useState(() => {
-    const element = document.createElement('div')
-    element.classList.add('GalleryFrame');
-    return element;
-  });
-
-  const supportsFullscreen = document.fullscreenEnabled;
-
-  useLayoutEffect(() => {
-    // manage fullscreen mode
-    if (supportsFullscreen) {
-      if (galleryFrameRef.current && portalHost.parentNode !== galleryFrameRef.current) {
-        // only set initial parent, native fullscreen handles the rest
-        galleryFrameRef.current?.appendChild(portalHost);
-      }
-    } else {
-      // no native fullscreen, so re-parent gallery portal each time fullscreen state changes
-      const targetContainer = isFullscreen ? document.querySelector('.Site') : galleryFrameRef.current;
-      targetContainer?.appendChild(portalHost);
-      return () => {
-        // cleanup on unmount
-        if (portalHost.parentNode) {
-          portalHost.parentNode.removeChild(portalHost);
-        }
-      };
-    }
-  }, [galleryFrameRef, isFullscreen, portalHost, supportsFullscreen]);
-
-  async function requestFullscreen() {
-    if (supportsFullscreen) {
-      await portalHost.requestFullscreen();
-      // let event listener handle fullscreen flag
-    } else {
-      portalHost.classList.add('GalleryFullscreen');
-      document.body.appendChild(portalHost);
-      setFullscreen(true);
-    }
-  }
-
-  async function exitFullscreen() {
-    if (supportsFullscreen) {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        // let event listener handle fullscreen flag
-      }
-    } else {
-      portalHost.classList.remove('GalleryFullscreen');
-      galleryFrameRef.current.appendChild(portalHost);
-      setFullscreen(false);
-    }
-  }
+  const fileDropRef = useRef(null);
+  const buttonRef = useRef(null);
+  const expandButtonRef = useRef(null);
 
   useEffect(() => {
-    if (document.fullscreenEnabled) {
-      // when fullscreen is supported, keep flag in sync with actual state
-      document.addEventListener('fullscreenchange', onFullscreenChange);
+    setCanEdit(hasPermission?.(Resource.GALLERY, Permission.EDIT));
+    setCanAddPhotos(hasPermission?.(Resource.GALLERY, Permission.ADD));
+    setCanAdmin(hasPermission?.(Resource.GALLERY, Permission.ADMIN));
+  }, [setCanEdit, setCanAddPhotos, setCanAdmin, hasPermission]);
 
-      function onFullscreenChange() {
-        setFullscreen(document.fullscreenElement !== null);
+  useEffect(() => {
+    if (galleryId) {
+      Galleries.getGallery(galleryId).then((data) => {
+        console.debug(`Loaded gallery ${galleryId}.`);
+        setGalleryConfig(data);
+      }).catch(error => {
+        showErrorAlert(`Error loading gallery ${galleryId}: ${error}`);
+      })
+    }
+  }, [galleryId, showErrorAlert, Galleries]);
+
+  useEffect(() => {
+    if (galleryPhotos.length === 0) {
+      Galleries.getPhotos(galleryId).then((data) => {
+        console.debug(`Loaded ${data.length} photos for gallery ${galleryId}.`);
+        if (galleryConfig?.RandomizeOrder) {
+          data.sort(() => Math.random() - 0.5);
+        }
+        if (data.length > 0) {
+          setCurrentPhoto(data[0]);
+        }
+        setGalleryPhotos(data);
+      }).catch(error => {
+        showErrorAlert(`Error loading photos for gallery ${galleryId}: ${error}`);
+      })
+    }
+  }, [galleryId, galleryConfig, showErrorAlert, Galleries, galleryPhotos.length]);
+
+  function uploadFile(file) {
+    console.debug(`Uploading photo...`);
+    fileDropRef.current?.setDropState(DropState.UPLOADING);
+    Galleries.uploadPhoto(galleryId, file)
+      .then((result) => {
+        console.debug(`Photo uploaded successfully.`);
+        fileDropRef.current?.setDropState(DropState.HIDDEN);
+        setGalleryPhotos(galleryPhotos => [...galleryPhotos, result]);
+        if (!currentPhoto) {
+          setCurrentPhoto(result);
+        }
+      })
+      .catch(e => {
+        fileDropRef.current?.setDropState(DropState.HIDDEN);
+        showErrorAlert(`Error uploading photo.`, e);
+      });
+  }
+
+  function uploadFiles(files) {
+    fileDropRef.current?.setDropState(DropState.UPLOADING_MULTIPLE);
+    const progress = {
+      min: 0,
+      max: files.length,
+      now: 1
+    };
+    console.debug(`Uploading ${files.length} photos...`);
+    fileDropRef.current?.setProgress(progress);
+    const promises = [];
+    for (const file of files) {
+      promises.push(
+        new Promise((resolve, reject) => {
+            Galleries.uploadPhoto(galleryId, file)
+              .then((result) => {
+                console.debug(`Photo uploaded successfully.`);
+                progress.now++;
+                fileDropRef.current?.setProgress({...progress});
+                resolve(result);
+              }).catch(reject);
+          }
+        )
+      )
+    }
+    runSequentialFunctions(promises).then((newPhotos) => {
+      setGalleryPhotos([...galleryPhotos, ...newPhotos]);
+      fileDropRef.current?.setDropState(DropState.HIDDEN);
+    }).catch(e => showErrorAlert(`Error uploading photos.`, e));
+  }
+
+  function onDropError(error) {
+    fileDropRef.current?.setDropState(DropState.HIDDEN);
+    showErrorAlert(error);
+  }
+
+  const images = useMemo(() => {
+    // build list of images for gallery
+    console.debug(`Build list of images for gallery control...`);
+    const list = [];
+    for (const photo of galleryPhotos) {
+      if (photo.PhotoFile && siteData) {
+        // new format upload
+        list.push({
+          original: `${siteData.SiteRootUrl}/${photo.PhotoFile}`,
+          thumbnail: `${siteData.SiteRootUrl}/${photo.PhotoFile}`,
+        })
+      } else if (photo.PhotoSmall && photo.PhotoLarge) {
+        list.push({
+          original: `${process.env.PUBLIC_URL}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`,
+          thumbnail: `${process.env.PUBLIC_URL}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoSmall}`,
+        })
       }
     }
-  }, []);
+    console.debug(`Built list of ${list.length} images.`);
+    return list;
+  }, [galleryPhotos, siteData]);
 
-  function handleSwiper(s) {
-    s.autoplay.stop(); // make autoplay initially paused
-    setSwiper(s);
+  useEffect(() => {
+    // keep current photo in sync with gallery display
+    console.debug(`Checking current photo.`);
+    if (!currentPhoto && galleryPhotos.length > 0) {
+      console.debug(`Setting current photo to first.`);
+      setCurrentPhoto(galleryPhotos[0]);
+    } else if (currentPhoto && galleryPhotos.length === 0) {
+      console.debug(`Setting current photo to null.`);
+      setCurrentPhoto(null);
+    } else if (currentPhoto && galleryPhotos.length > 0) {
+      const index = galleryRef.current?.getCurrentIndex();
+      if (index >= 0 && currentPhoto.PhotoID !== galleryPhotos[index].PhotoID) {
+        for (let i = 0; i < galleryPhotos.length; i++) {
+          if (galleryPhotos[i].PhotoID === currentPhoto.PhotoID) {
+            console.debug(`Sliding to current photo.`);
+            galleryRef.current?.slideToIndex(i)
+          }
+        }
+      }
+    }
+  }, [galleryPhotos, currentPhoto]);
+
+  const galleryRef = useRef(null);
+
+  function onSlide(currentIndex) {
+    setCurrentPhoto(galleryPhotos[currentIndex]);
   }
 
-  function handleSlideChange(s) {
-    setSwiper(s);
-    onPhotoChanged?.(galleryPhotos[s.realIndex]);
-  }
-
-  function togglePlayback() {
-    if (isPlaying) {
-      swiper.autoplay.stop();
-    } else {
-      swiper.slideNext();
-      swiper.autoplay.start();
+  function onDeletePhoto() {
+    if (currentPhoto) {
+      console.debug(`Delete photo ${currentPhoto.PhotoID}`);
+      Galleries.deletePhoto(galleryId, currentPhoto.PhotoID).then((result) => {
+        console.debug(`Photo deleted.`);
+        const newPhotos = [];
+        for (const photo of galleryPhotos) {
+          if (photo.PhotoID !== result.PhotoID) {
+            newPhotos.push(photo);
+          }
+        }
+        setGalleryPhotos(newPhotos);
+        setCurrentPhoto(null);
+      }).catch(error => showErrorAlert(`Error deleting photo.`, error));
     }
   }
 
-  return <>
-    <div ref={galleryFrameRef} className="mt-3"/>
-    {portalHost && galleryPhotos?.length > 0 &&
-      createPortal(<>
-        <Swiper
-          modules={[Virtual, Autoplay]}
-          speed={600}
-          onSlideChange={handleSlideChange}
-          slidesPerView={1}
-          virtual={{
-            enabled: true,
-            addSlidesBefore: 2,
-            addSlidesAfter: 2,
-          }}
-          className="GallerySwiper"
-          ref={swiperRef}
-          autoplay={{
-            delay: 3000,
-            loop: true,
-          }}
-          onSwiper={handleSwiper}
-          onAutoplayStart={() => setPlaying(true)}
-          onAutoplayStop={() => setPlaying(false)}
+  /**
+   * See if user is pasting image data.
+   */
+  function onPaste(e) {
+    console.debug(`Paste to gallery.`);
+    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+    for (const item of items) {
+      if (item.type.indexOf('image') !== -1) {
+        const file = item.getAsFile();
+        uploadFile(file);
+        e.preventDefault();
+      }
+    }
+  }
+
+  return (<div
+    className="Gallery"
+    onDragEnter={(e) => {
+      if (canAddPhotos) {
+        fileDropRef.current?.onDragEnter(e, DropState.ADD);
+      }
+    }}
+    onMouseOver={() => {
+      if (canAddPhotos && supportsHover) {
+        // show editor button and property panel
+        buttonRef.current.hidden = false;
+        if (canAdmin) {
+          expandButtonRef.current.hidden = false;
+        }
+      }
+    }}
+    onMouseOut={() => {
+      if (canAddPhotos && supportsHover) {
+        // hide editor button and property panel
+        buttonRef.current.hidden = true;
+        if (canAdmin) {
+          expandButtonRef.current.hidden = true;
+        }
+      }
+    }}
+    onPaste={(e) => {
+      if (canAddPhotos) {
+        onPaste(e)
+      }
+    }}
+    onTouchMove={(e) => {
+      e.stopPropagation()
+    }}
+  >
+    {images?.length > 0 && (
+      <ImageGallery items={images} ref={galleryRef} onSlide={onSlide}/>
+    )}
+    {canAddPhotos && (<>
+        {images?.length === 0 && (
+          <div className={'Editor EmptyElement'}>(Empty Gallery)</div>
+        )}
+        <FileDropTarget
+          ref={fileDropRef}
+          onFileSelected={uploadFile}
+          onFilesSelected={uploadFiles}
+          onError={onDropError}
+          multiple={true}
+        />
+        <div
+          className="EditGalleryPhoto Editor dropdown"
+          hidden={supportsHover}
+          ref={buttonRef}
         >
-          {gallerySite && galleryPhotos?.map((photo, index) =>
-            <SwiperSlide key={photo.PhotoID} virtualIndex={index} className="GallerySlide">
-              <img
-                className={'GalleryPhoto'}
-                src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
-                alt={photo.PhotoDescription}
-              />
-            </SwiperSlide>
-          )}
-        </Swiper>
-        <BsChevronLeft
-          visibility={isPlaying ? 'hidden' : swiper?.isBeginning ? 'hidden' : 'visible'}
-          role={'button'}
-          className={'GalleryNavigationControl GalleryArrowLeft'}
-          onClick={() => swiper.slidePrev()}
-        />
-        <BsChevronRight
-          visibility={isPlaying ? 'hidden' : swiper?.isEnd ? 'hidden' : 'visible'}
-          role={'button'}
-          className={'GalleryNavigationControl GalleryArrowRight'}
-          onClick={() => swiper.slideNext()}
-        />
-        {isPlaying ?
-          <BsPause
-            className={'GalleryNavigationControl GalleryPause'}
-            role={'button'}
-            onClick={togglePlayback}
+          <Button
+            className={`EditButton`}
+            type="button"
+            variant={'secondary'}
+            size={'sm'}
+            aria-expanded="false"
+            data-bs-toggle="dropdown"
+          >
+            <BsThreeDotsVertical/>
+          </Button>
+          <div
+            className="dropdown-menu Editor border-secondary border-opacity-25"
+            style={{zIndex: 100}}
+          >
+            {currentPhoto && canEdit && (<span className="dropdown-item" onClick={onDeletePhoto}>
+                Delete Photo
+              </span>)}
+            <span className="dropdown-item" onClick={fileDropRef.current?.selectFile}>
+                Upload a Photo
+              </span>
+          </div>
+        </div>
+      </>
+    )}
+    {
+      canAdmin && (
+        <FormEditor>
+          <GalleryConfig
+            galleryConfig={galleryConfig}
+            setGalleryConfig={setGalleryConfig}
+            extraId={extraId}
+            buttonRef={expandButtonRef}
           />
-          :
-          <BsPlay
-            className={'GalleryNavigationControl GalleryPlay'}
-            role={'button'}
-            onClick={togglePlayback}
-          />
-        }
-        {
-          isFullscreen ?
-            <BsFullscreenExit
-              className={'GalleryNavigationControl GalleryFullscreen'}
-              role={'button'}
-              onClick={exitFullscreen}
-            />
-            :
-            <BsFullscreen
-              className={'GalleryNavigationControl GalleryFullscreen'}
-              role={'button'}
-              onClick={requestFullscreen}
-            />
-        }
-      </>, portalHost)
+        </FormEditor>
+      )
     }
-  </>
+  </div>)
+}
+
+/**
+ * Utility to run an Iterable of Promises serially.
+ * Like Promise.all() but not concurrent.
+ * Returns an array of all the resolved values.
+ *
+ * @param promiseFunctions {[Promise<any>]}
+ * @returns {[any]}
+ */
+function runSequentialFunctions(promiseFunctions) {
+  return promiseFunctions.reduce((promiseChain, currentFunction) => {
+    return promiseChain.then(resultsSoFar => {
+      // Execute the current promise-returning function
+      return currentFunction.then(currentResult => {
+        // Concatenate the new result to the existing array of results
+        return [...resultsSoFar, currentResult];
+      });
+    });
+  }, Promise.resolve([])); // Start with a promise that resolves to an empty array
 }

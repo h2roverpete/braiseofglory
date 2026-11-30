@@ -1,6 +1,13 @@
 import {getData} from 'country-list'
 import SelectField from "./SelectField";
-import {useMemo} from "react";
+
+const options = [];
+for (const data of getData()) {
+  options.push({
+    value: data.code,
+    label: data.name.replace(/\([^)]+\)/g, ''),
+  })
+}
 
 /**
  * @typedef CountryFieldProps
@@ -20,18 +27,6 @@ import {useMemo} from "react";
  * @constructor
  */
 function CountryField(props) {
-
-  const options = useMemo(() => {
-    const options = [];
-    for (const data of getData()) {
-      options.push({
-        value: data.code,
-        label: data.name.replace(/\([^)]+\)/g, ''),
-      })
-    }
-    return options;
-  },[]);
-
   return (
     <SelectField
       {...props}

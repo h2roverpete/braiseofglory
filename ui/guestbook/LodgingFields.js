@@ -3,7 +3,6 @@ import 'react-datepicker/dist/react-datepicker.css';
 import {useEffect} from "react";
 import SelectField from "../forms/SelectField";
 import {Col, Form, Row} from "react-bootstrap";
-import {useFormData} from "../editor/FormEditor"
 
 // number of milliseconds in one day
 const ONE_DAY = 1000 * 60 * 60 * 24;
@@ -30,21 +29,19 @@ const ONE_DAY = 1000 * 60 * 60 * 24;
  * @constructor
  */
 function LodgingFields({lodgingData, onChange, labelCols}) {
-  const formData = useFormData();
-  
   if (!labelCols) {
     labelCols = 2
   }
   // update departure date when arrival date changes
   useEffect(() => {
-    if ((formData.edits.ArrivalDate && !formData.edits.DepartureDate) || (formData.edits.ArrivalDate && formData.edits.DepartureDate && formData.edits.DepartureDate <= formData.edits.ArrivalDate)) {
-      const d = new Date(new Date(formData.edits.ArrivalDate).getTime() + ONE_DAY);
+    if ((lodgingData.ArrivalDate && !lodgingData.DepartureDate) || (lodgingData.ArrivalDate && lodgingData.DepartureDate && lodgingData.DepartureDate <= lodgingData.ArrivalDate)) {
+      const d = new Date(new Date(lodgingData.ArrivalDate).getTime() + ONE_DAY);
       onChange({
         name: "DepartureDate",
         value: d.toISOString()
       })
     }
-  }, [formData.edits.ArrivalDate, formData.edits.DepartureDate, onChange]);
+  }, [lodgingData.ArrivalDate, lodgingData.DepartureDate, onChange]);
 
   // number of guests option data
   const options = [
@@ -62,7 +59,7 @@ function LodgingFields({lodgingData, onChange, labelCols}) {
         </Col>
         <Col>
           <DatePicker
-            selected={formData.edits.ArrivalDate}
+            selected={lodgingData.ArrivalDate}
             onChange={(date) => {
               onChange?.(
                 {
@@ -77,8 +74,8 @@ function LodgingFields({lodgingData, onChange, labelCols}) {
             style={{marginLeft: '10px'}}
             selectsStart={true}
             minDate={new Date() + ONE_DAY}
-            startDate={formData.edits.ArrivalDate}
-            endDate={formData.edits.DepartureDate}
+            startDate={lodgingData.ArrivalDate}
+            endDate={lodgingData.DepartureDate}
             placeholderText={`Select a date.`}
             required={true}
           />
@@ -90,7 +87,7 @@ function LodgingFields({lodgingData, onChange, labelCols}) {
         </Col>
         <Col>
           <DatePicker
-            selected={formData.edits.DepartureDate}
+            selected={lodgingData.DepartureDate}
             onChange={(date) => {
               onChange?.(
                 {
@@ -104,9 +101,9 @@ function LodgingFields({lodgingData, onChange, labelCols}) {
             className="form-control"
             style={{marginLeft: '10px'}}
             selectsEnd={true}
-            minDate={formData.edits.ArrivalDate + ONE_DAY}
-            startDate={formData.edits.ArrivalDate}
-            endDate={formData.edits.DepartureDate}
+            minDate={lodgingData.ArrivalDate + ONE_DAY}
+            startDate={lodgingData.ArrivalDate}
+            endDate={lodgingData.DepartureDate}
             placeholderText={`Select a date.`}
             required={true}
           />
@@ -119,7 +116,7 @@ function LodgingFields({lodgingData, onChange, labelCols}) {
             name="NumberOfGuests"
             required={true}
             onChange={onChange}
-            value={formData.edits.NumberOfGuests}
+            value={lodgingData.NumberOfGuests}
             options={options}
           />
         </Col>

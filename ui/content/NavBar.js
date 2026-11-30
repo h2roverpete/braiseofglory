@@ -2,16 +2,13 @@ import {useEffect, useRef, useState} from "react";
 import {useSiteContext} from "./Site";
 import Navbar from 'react-bootstrap/Navbar';
 import {Nav, NavDropdown} from "react-bootstrap";
-import {useNavigate} from "react-router";
+import {useLocation, useNavigate} from "react-router";
 import {useAuth} from "../../auth/AuthProvider";
 import {useRestApi} from "../../api/RestApi";
 import React from 'react';
 import {useTouchContext} from "../../util/TouchProvider";
 import AddPageButton from "../editor/AddPageButton";
 import {Resource, Permission} from "../../auth/Permissions";
-import UserMenu from "./UserMenu";
-import Collapse from 'bootstrap/js/dist/collapse';
-import './NavBar.css';
 
 /**
  * @typedef NavBarProps
@@ -36,7 +33,8 @@ export default function NavBar(props) {
   // imports
   const {siteData, getChildren, Outline, currentPage, breadcrumbs} = useSiteContext();
   const navigate = useNavigate();
-  const {hasPermission, isAuthenticated} = useAuth();
+  const location = useLocation();
+  const {isAuthenticated, hasPermission} = useAuth();
   const {Pages} = useRestApi();
   const {supportsHover} = useTouchContext();
 
@@ -46,7 +44,6 @@ export default function NavBar(props) {
   // refs
   const editButtonRef = useRef(null);
   const toggleRef = useRef(null);
-  const collapseRef = useRef(null);
 
   useEffect(() => {
     setCanEdit(hasPermission?.(Resource.SITE, Permission.EDIT));
@@ -252,24 +249,22 @@ export default function NavBar(props) {
     }
   }
 
-  function handleUserMenuClose() {
-    if (collapseRef.current?.classList.contains('show')) {
-      // javascript to collapse the navigation bar when a user menu item is selected
-      const bsCollapse = new Collapse(collapseRef.current, {toggle: false});
-      bsCollapse.toggle();
-    }
-  }
-
   return (
     <Navbar
       expand={props.expand ? props.expand : 'sm'}
-      className={`NavBar ${!props.expand ? 'navbar-expand' : ''} bg-primary`}
-      fixed={props.fixed ? props.fixed : 'top'}
+      className={`NavBar ${!props.expand ? 'navbar-expand' : ''}`}
+      fixed={props.fixed ? props.fixed : undefined}
       data-testid="NavBar"
-      variant={siteData?.SiteTheme}
+      onMouseOver={() => {
+        if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false
+      }}
+      onMouseLeave={() => {
+        if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true
+      }}
     >
       <div
-        className="NavBarContents container-fluid"
+        className="NavBarContents
+        container-fluid"
         data-testid="NavBarContents"
       >
         <>{(props.brand || props.icon) && (
@@ -285,6 +280,7 @@ export default function NavBar(props) {
                     className="NavBarBrandIcon"
                     src={props.icon}
                     alt={props.brand?.length ? props.brand : siteData?.SiteName}
+                    height={45}
                     onClick={() => {
                       navigateTo('/')
                     }}
@@ -324,17 +320,8 @@ export default function NavBar(props) {
           className="NavbarCollapse"
           id="MainNavigation"
           style={{position: 'relative'}}
-          ref={collapseRef}
-          onMouseOver={() => {
-            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false
-          }}
-          onMouseLeave={() => {
-            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true
-          }}
         >
-          <Nav
-            style={{position: 'relative'}}
-          >
+          <Nav>
             {getChildren(0).map((item) => (
               <React.Fragment
                 key={item.PageID}
@@ -360,16 +347,31 @@ export default function NavBar(props) {
                 )}
               </React.Fragment>
             ))}
-            {canEdit && (
-              <AddPageButton ref={editButtonRef}/>
-            )}
+            <>{props.showLogin === true && (
+              <>{isAuthenticated ? (
+                <Nav.Link
+                  onClick={() => navigateTo('/logout')}
+                  className={`NavItem text-nowrap`}
+                  key={`Logout`}
+                  data-testid={`NavItem-Logout`}
+                >
+                  Log Out
+                </Nav.Link>
+              ) : (
+                <Nav.Link
+                  onClick={() => navigateTo('/login')}
+                  className={`NavItem text-nowrap${location.pathname === '/login' ? ' active' : ''}`}
+                  key={`Login`}
+                  data-testid={`NavItem-Login`}
+                >
+                  Log In
+                </Nav.Link>
+              )}</>
+            )}</>
           </Nav>
-          <>{(props.showLogin === true || isAuthenticated) && (
-            <div
-              className={`UserMenuContainer flex-grow-1 d-flex justify-content-start justify-content-${props.expand}-end`}>
-              <UserMenu onClose={handleUserMenuClose}/>
-            </div>
-          )}</>
+          {canEdit && (
+            <AddPageButton ref={editButtonRef}/>
+          )}
         </Navbar.Collapse>
       </div>
     </Navbar>

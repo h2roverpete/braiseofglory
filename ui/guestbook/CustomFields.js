@@ -1,6 +1,5 @@
 import DatePicker from "react-datepicker";
 import {Col, Form, Row} from "react-bootstrap";
-import {useFormData} from "../editor/FormEditor";
 
 /**
  * Guest Book custom fields.
@@ -12,10 +11,7 @@ import {useFormData} from "../editor/FormEditor";
  * @returns {JSX.Element}
  * @constructor
  */
-function CustomFields({guestBookConfig, feedbackData, labelCols}) {
-
-  const formData = useFormData();
-
+function CustomFields({guestBookConfig, feedbackData, onChange, labelCols}) {
   if (!labelCols) {
     labelCols = 2;
   }
@@ -38,7 +34,9 @@ function CustomFields({guestBookConfig, feedbackData, labelCols}) {
               {((guestBookConfig[`Custom${i}Type`] === "text" && guestBookConfig[`Custom${i}Options`]?.length > 0) || guestBookConfig[`Custom${i}Type`] === "popup") && (
                 <Form.Select
                   id={`Custom${i}`}
-                  onChange={(e) => formData.onDataChanged({name: `Custom${i}`, value: e.target.value})}
+                  onChange={(e) => {
+                    onChange({name: `Custom${i}`, value: e.target.value})
+                  }}
                   value={feedbackData?.[`Custom${i}`] || ''}
                 >
                   {guestBookConfig[`Custom${i}EmptyLabel`]?.length > 0 && (
@@ -52,7 +50,9 @@ function CustomFields({guestBookConfig, feedbackData, labelCols}) {
               {(guestBookConfig[`Custom${i}Type`] === 'text' && !guestBookConfig[`Custom${i}Options`]) && (
                 <Form.Control
                   name={`Custom${i}`}
-                  onChange={(e) => formData.onDataChanged({name: `Custom${i}`, value: e.target.value})}
+                  onChange={(e) => {
+                    onChange({name: `Custom${i}`, value: e.target.value})
+                  }}
                   value={feedbackData?.[`Custom${i}`] || ''}
                 />
               )}
@@ -60,7 +60,7 @@ function CustomFields({guestBookConfig, feedbackData, labelCols}) {
                 <DatePicker
                   selected={feedbackData?.[`Custom${i}`]}
                   onChange={(date) => {
-                    formData.onDataChanged({
+                    onChange?.({
                       name: `Custom${i}`,
                       value: date.toISOString()
                     })
@@ -82,7 +82,7 @@ function CustomFields({guestBookConfig, feedbackData, labelCols}) {
                     value={option.trim()}
                     checked={feedbackData?.[`Custom${i}`] === option.trim()}
                     onChange={() => {
-                      formData.onDataChanged({name: `Custom${i}`, value: option.trim()})
+                      onChange({name: `Custom${i}`, value: option.trim()})
                     }}
                     inline
                   />
@@ -102,7 +102,7 @@ function CustomFields({guestBookConfig, feedbackData, labelCols}) {
                       } else if (!e.target.checked && value.includes(option.trim())) {
                         value.splice(value.indexOf(option.trim()), 1);
                       }
-                      formData.onDataChanged({name: `Custom${i}`, value: value.toString()})
+                      onChange({name: `Custom${i}`, value: value.toString()})
                     }}
                     inline
                   />

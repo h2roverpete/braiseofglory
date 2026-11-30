@@ -10,13 +10,11 @@
  * @enum {string}
  */
 const Resource = {
-  SITE: "Site",
-  PAGE: "Page",
-  GALLERY: "Gallery",
-  GUESTBOOK: "GuestBook",
-  USERS: "User",
-  SMS: "Sms",
-  LIVESTREAM: "Livestream",
+  SITE: "site",
+  PAGE: "page",
+  GALLERY: "gallery",
+  GUESTBOOK: "guestbook",
+  USERS: "users",
 }
 
 /**
@@ -27,11 +25,10 @@ const Permission = {
   ADMIN: "admin",
   EDIT: "edit",
   BROWSE_PROTECTED: "browse_protected",
+  BROWSE: "browse",
   UPDATE: "update",
   ADD: "add",
   DELETE: "delete",
-  SEND: "send",
-  BROADCAST: "broadcast",
   NONE: "none",
 }
 
@@ -44,36 +41,26 @@ const ResourcePermissions = {
   [Resource.SITE]: [
     {permission: Permission.ADMIN, description: 'Administrator'},
     {permission: Permission.EDIT, description: 'Edit Site Outline'},
-    {permission: Permission.NONE, description: 'None'},
+    {permission: Permission.BROWSE, description: 'Browse Only'},
   ],
   [Resource.PAGE]: [
     {permission: Permission.ADMIN, description: 'Administrator'},
     {permission: Permission.EDIT, description: 'Edit Page Contents'},
     {permission: Permission.BROWSE_PROTECTED, description: 'Browse Protected Pages'},
-    {permission: Permission.NONE, description: 'None'},
+    {permission: Permission.BROWSE, description: 'Browse Only'},
   ],
   [Resource.GALLERY]: [
     {permission: Permission.ADMIN, description: 'Administrator'},
     {permission: Permission.EDIT, description: 'Edit Gallery Contents'},
     {permission: Permission.ADD, description: 'Add Photos'},
-    {permission: Permission.NONE, description: 'None'},
+    {permission: Permission.BROWSE, description: 'Browse Only'},
   ],
   [Resource.GUESTBOOK]: [
     {permission: Permission.ADMIN, description: 'Administrator'},
-    {permission: Permission.NONE, description: 'None'},
+    {permission: Permission.BROWSE, description: 'Browse Only'},
   ],
   [Resource.USERS]: [
     {permission: Permission.ADMIN, description: 'Administrator'},
-    {permission: Permission.NONE, description: 'None'},
-  ],
-  [Resource.SMS]: [
-    {permission: Permission.ADMIN, description: 'Administrator'},
-    {permission: Permission.SEND, description: 'Send Messages'},
-    {permission: Permission.NONE, description: 'None'},
-  ],
-  [Resource.LIVESTREAM]: [
-    {permission: Permission.ADMIN, description: 'Administrator'},
-    {permission: Permission.BROADCAST, description: 'Broadcaster'},
     {permission: Permission.NONE, description: 'None'},
   ]
 }
@@ -109,17 +96,14 @@ const checkPermission = (user, resource, permission) => {
       case Resource.USERS:
         userIndex = permissionList.findIndex((item) => item.permission === user.UserPermission);
         break;
-      case Resource.SMS:
-        userIndex = permissionList.findIndex((item) => item.permission === user.SmsPermission);
-        break;
-      case Resource.LIVESTREAM:
-        userIndex = permissionList.findIndex((item) => item.permission === user.LivestreamPermission);
-        break;
       default:
         break;
     }
-    return userIndex >= 0 && requestedIndex >= 0 && userIndex <= requestedIndex;
+    const canEdit = userIndex >= 0 && requestedIndex >= 0 && userIndex <= requestedIndex;
+    console.debug(`Permission for ${resource}:${permission} = ${canEdit}.`);
+    return canEdit;
   } else {
+    console.error(`Unknown resource ${resource}.`);
     return false;
   }
 }

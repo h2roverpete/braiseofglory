@@ -1,9 +1,9 @@
 import PageSection from './PageSection';
 import React, {Fragment, useEffect, useState} from "react";
 import {usePageContext} from "./Page";
+import Login from "../../auth/Login";
 import {useAuth} from "../../auth/AuthProvider";
 import {Permission, Resource} from "../../auth/Permissions";
-import {Spinner} from "react-bootstrap";
 
 /**
  * Element to show all the sections on a page
@@ -15,11 +15,10 @@ import {Spinner} from "react-bootstrap";
  */
 export default function PageSections({children}) {
 
-  const {pageData, sectionData} = usePageContext();
+  const {sectionData, login, error} = usePageContext();
   const {hasPermission} = useAuth();
 
   const [canEdit, setCanEdit] = useState(false);
-
   useEffect(() => {
     setCanEdit(hasPermission?.(Resource.PAGE, Permission.EDIT));
   }, [setCanEdit, hasPermission]);
@@ -37,9 +36,14 @@ export default function PageSections({children}) {
     }
   }
 
-  return <>
-    {pageData?.PageContent ? <>{pageData.PageContent}</> : <>
-      {sectionData !== null ? (<>
+  return (
+    <>{error ? (
+      <div className={'PageSection'} dangerouslySetInnerHTML={{__html: error.description}}></div>
+    ) : (<>
+      {login ? (<>
+        <Login/>
+      </>) : (<>
+        {sectionData && (<>
           {sectionData.map(section => (<Fragment key={section.PageSectionID + "_" + section.Modified}>
             <PageSection
               pageSectionData={section}
@@ -48,10 +52,8 @@ export default function PageSections({children}) {
             />
           </Fragment>))}
           {children}
-        </>) :
-        <div className="PageLoading PageSection">
-          <Spinner/>
-        </div>}
-    </>}
-  </>
+        </>)}
+      </>)}
+    </>)}
+    </>)
 }

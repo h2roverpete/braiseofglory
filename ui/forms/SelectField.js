@@ -1,5 +1,3 @@
-import {useFormData} from "../editor/FormEditor";
-
 /**
  * @class Option
  * @property value {string}
@@ -13,6 +11,7 @@ import {useFormData} from "../editor/FormEditor";
  * @property {string} className          One or more additional class names for field.
  * @property {boolean} required          Is required?
  * @property {string} prompt             Prompt string when nothing is selected.
+ * @property {DataCallback} onChange     Standard data callback receiving {name, value} when field contents change
  * @property {[Option]} options          Options list.
  */
 
@@ -23,18 +22,17 @@ import {useFormData} from "../editor/FormEditor";
  * @returns {JSX.Element}
  * @constructor
  */
-export default function SelectField(props) {
-  const formData = useFormData();
+function SelectField(props) {
   let emptyKeyIndex = 1;
   return (
     <select
       className={`form-control${props.className ? ' ' + props.className : ''}`}
       name={props.name}
       key={props.name}
-      value={props.value || ''}
+      value={props.value}
       required={props.required}
       onChange={e => {
-        formData.onDataChanged({name: props.name, value: e.target.value})
+        props.onChange?.({name: props.name, value: e.target.value})
       }}
     >
       <option key="-" value="">{prompt && prompt.length ? prompt : `(Select)`}</option>
@@ -50,3 +48,5 @@ export default function SelectField(props) {
     </select>
   )
 }
+
+export default SelectField;

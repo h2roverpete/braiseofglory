@@ -3,7 +3,7 @@ import {BsChevronCompactLeft, BsChevronCompactRight, BsXLg} from "react-icons/bs
 import SiteOutline from "./SiteOutline";
 import FormEditor from "./FormEditor";
 import {useRef, useState} from "react";
-import SiteFields from "./SiteFields";
+import SiteConfig from "./SiteConfig";
 import {useTouchContext} from "../../util/TouchProvider";
 import EditorPanel, {Direction} from "./EditorPanel";
 
@@ -80,7 +80,7 @@ export default function SiteConfigPanel() {
           <BsXLg
             style={{
               position: 'absolute',
-              top: '25px',
+              top: '10px',
               right: '10px',
               fontSize: '14pt',
               cursor: 'pointer',
@@ -105,7 +105,7 @@ export default function SiteConfigPanel() {
           }}>
             <FormEditor>
               <EditorPanel hideButtons={true} hideCloseBox={true} direction={Direction.UP}>
-                <SiteFields/>
+                <SiteConfig/>
               </EditorPanel>
             </FormEditor>
           </div>

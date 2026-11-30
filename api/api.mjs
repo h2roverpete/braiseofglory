@@ -4,48 +4,72 @@ import axios from "axios";
 /**
  * @typedef SiteData
  *
- * @property {Number} SiteID            Unique Site ID.
- * @property {String} SiteName          Name of the site. Used for brand, breadcrumbs and copyright.
- * @property {String} SiteRootUrl       Root URL of the site.
- * @property {String} SiteAdminEmail    Email address of site admin.
- * @property {String} SiteTheme         Site theme 'light' or 'dark' variant of the selected style.
- * @property {String} SiteStyle         CSS style sheet for the site at https://resources.h2rover.net/css/
- * @property {String} SiteBucketName    S3 bucket name for deploying site files.
- * @property {String} Created           Creation date.
- * @property {String} Modified          Modification date.
- * @property {String} GoogleClientID    Google ID for analytics.
- * @property {Boolean} NoIndex          true to add a meta noindex tag to head sections
+ * @property {Number} SiteID
+ * @property {String} SiteName
+ * @property {String} SiteRootUrl
+ * @property {String} SiteTheme
+ * @property {String} SiteBucketName
+ * @property {String} Created
+ * @property {String} Modified
+ * @property {String} GoogleClientID
  */
 
 /**
  * @typedef PageData
  *
- * @property {Number} PageID                  Unique page ID.
- * @property {Number} [SiteID]                Site ID the page belongs to.
- * @property {Number} [ParentID]              Parent page ID. (0 for root level pages.)
- * @property {Number} [OutlineSeq]            Sequence relative to sibling pages in the site outline/nav.
- * @property {String} [PageTitle]             Page title displayed on the page as h1.PageTitle.
- * @property {String} [PageTitleAlign]        Alignment of page title, 'left', 'right' or 'center'
- * @property {String} [NavTitle]              Page title used in navigation bars and menus.
- * @property {String} [PageMetaTitle]         Meta title for window title bar.
- * @property {String} [PageMetaDescription]   Meta description for search engines.
- * @property {String} [PageMetaKeywords]      Meta keywords for search engines.
- * @property {Boolean} [PageHidden]           Hide page from site navigation?
- * @property {string} [PageRoute]             Unique page route for navigating to page within site.
- * @property {Boolean} [RequiresLogin]        Page requires user login and BROWSE_PROTECTED permission to view.
- * @property {Boolean} [RequiresPassword]     Page requires a simple password to view.
- * @property {String} [PagePassword]          Simple password to view page.
- * @property {String} [Created]               Creation timestamp.
- * @property {String} [Modified]              Modification timestamp. Used when updating the sitemap XML.
+ * @property {Number} PageID
+ * @property {Number} SiteID
+ * @property {Number} ParentID
+ * @property {Number} NavGroupID
+ * @property {Number} OutlineSeq
+ * @property {String} PageTitle
+ * @property {String} PageTitleAlign
+ * @property {Boolean} ShowTitle
+ * @property {Boolean} DisplayTitle
+ * @property {String} NavTitle
+ * @property {String} LinkToURL
+ * @property {String} PageImage1
+ * @property {String} PageImage2
+ * @property {String} Created
+ * @property {String} Modified
+ * @property {String} PageMetaTitle
+ * @property {String} PageMetaDescription
+ * @property {String} PageMetaKeywords
+ * @property {Boolean} PageHidden
+ * @property {Boolean} ShowMetaTitle
+ * @property {Boolean} ShowMetaDescription
+ * @property {Boolean} ShowMetaKeywords
+ * @property {Number} Columns
+ * @property {Boolean} HasChildren
+ * @property {Boolean} PopUpCached
+ * @property {String} PopUpMenus
+ * @property {String} PopUpURLs
+ * @property {String} PopUpDelimiters
+ * @property {String} PopUpXML
+ * @property {String} PopUpXMLCached
+ * @property {Boolean} InheritSecurity
+ * @property {String} FacebookPixelID
+ * @property {string} PageRoute
+ * @property {Boolean} RequiresLogin
  */
 
 /**
  * @typedef OutlineData
- * @augments PageData
  *
+ * @property {Number} PageID
+ * @property {Number} SiteID
+ * @property {Number} ParentID
+ * @property {Number} OutlineSeq
+ * @property {String} PageTitle
+ * @property {Boolean} DisplayTitle
+ * @property {Boolean} PageHidden
+ * @property {String} Modified
+ * @property {String} NavTitle
+ * @property {String} LinkToURL
  * @property {Boolean} HasChildren
  * @property {String} OutlineSort
  * @property {number} OutlineLevel
+ * @property {string} PageRoute
  */
 
 /**
@@ -57,8 +81,6 @@ import axios from "axios";
  * @property {String} SectionTitle
  * @property {String} SectionText
  * @property {String} SectionImage
- * @property {String} SectionImageDescription
- * @property {String} SectionImageKeywords
  * @property {Boolean} SectionHidden
  * @property {Number} ImageWidth
  * @property {Number} ImageHeight
@@ -84,28 +106,9 @@ import axios from "axios";
  */
 
 /**
- * @typedef GeneratedImageData
- *
- * @property GeneratedImageID {number}      Generated Image ID
- * @property ImageSize {string}             Image width x height, i.e. '4096x4096'
- * @property ImagePrompt {string}           Prompt for generating image.
- * @property ImageNegativePrompt {string}   Negative prompt (things not to generate).
- * @property ImageStyle {string}            Style of image, i.e. 'PHOTOREALISM'.
- * @property ImageCount {number}            Number of images to return.
- * @property ImagePath {string}             Path to image relative to site root
- * @property PageSectionID {number}         Page Section ID
- * @property PageID {number}                Page ID
- * @property SiteID {number}                Site ID
- * @property Image {string}                 Path to image from site root.
- * @property Created {string}               Creation date.
- * @property Modified {string}              Modification date.
- */
-
-/**
  * @typedef GuestBookConfig
  *
  * @property {Number} GuestBookID
- * @property {Number} SiteID
  * @property {String} GuestBookName
  * @property {String} GuestBookEmail
  * @property {String} GuestBookCCEmail
@@ -226,8 +229,6 @@ import axios from "axios";
  * @property {Number} NumberOfGuests
  * @property {Number} GuestID
  * @property {String} Created
- * @property {String} Modified
- * @property {number} GuestBookID
  * @property {Number} OldGuestID
  * @property {String} Custom1
  * @property {String} Custom2
@@ -261,7 +262,6 @@ import axios from "axios";
  * @property {number} GalleryPhotoSeq
  * @property {string} PhotoFile
  * @property {string} PhotoDescription
- * @property {string} PhotoKeywords
  * @property {string} PhotoSmall
  * @property {string} PhotoMedium
  * @property {string} PhotoLarge
@@ -280,48 +280,21 @@ import axios from "axios";
  * Each extra can store its own specific configuration data
  * in addition to the fields below.
  *
- * @property {Number} ExtraID           Unique ID for extra.
+ * @property {Number} ExtraID
  * @property {Number} [PageID]          Page to insert the extra into.
  * @property {Number} [PageSectionID]   Page section to insert the extra into.
- * @property {String} ExtraType         Type of extra, i.e. "gallery" or "guestbook" or "instagram" or "youtube" or "file"
+ * @property {String} ExtraType         Type of extra, i.e. "gallery" or "guestbook" or "instagram" or "html"
  * @property {String} [InstagramHandle] Handle for Instagram when ExtraType == 'instagram'
  * @property {String} [ExtraFile]       S3 path to file attached to the Extra
  * @property {String} [GalleryID]       Gallery ID when ExtraType == 'gallery'
  * @property {String} [GuestBookID]     Guest book ID when ExtraType == 'guestbook'
- * @property {String} [SMSCampaignID]    SMS campaign ID when ExtraType == 'sms'
- * @property {String} [LivestreamID]     Livestream ID when ExtraType == 'livestream'
  * @property {String} [YouTubeVideoURL] Video URL when ExtraType == 'youtube'
  * @property {String} [AspectRatio]     Aspect ratio for display, i.e. 4 / 3 or  16 / 9.
- * @property {number} [DisplayWidth]    Display width in columns when ExtraDisplay is 'embed'
- * @property {string} ExtraDisplay      Display style: 'link', 'embed' or 'blank'
- * @property {string} ExtraDescription  Description of extra content.
- * @property {string} ExtraKeywords     Keywords for extra content.
+ * @property {number} [DisplayWidth]    Display width in columns.
  * @property {String} Created           Creation date in ISO format.
  * @property {String} Modified          Modification date in ISO format.
  */
 
-/**
- * @typedef PresignedUrlRequest
- *
- * Request a presigned file upload url.
- *
- * POST data to [host]/api/v1/content/files/url
- *
- * @property {number} SiteID                      Site to add file to. User needs site admin privileges to upload files.
- * @property {string} FilePath                    Path to file relative to site root, i.e. 'files/'. Don't use an initial '/' in the path.
- * @property {string} CloudFrontDistributionID    Used to invalidate the existing file (if any) in CloudFront.
- * @property {string} [FileName]                  Requested file name to use. Note that uppercase, spaces and special characters will be transformed or removed.
- * @property {string} [FilePrefix]                Use in combination with FileExt to have the server auto-number a file. File name format is 'base00000.ext'
- * @property {string} [FileCounter]               Dynamo Counter to use for unique IDs, i.e. 'FileID'
- * @property {string} [FileExt]                   File extension for use with BaseFileName when auto-numbering a file. File name format is 'base00000.ext'
- */
-
-/**
- * @typedef PresignedUrlResponse
- *
- * @property {string}   PresignedUrl  S3 presigned URL to receive a PUT request containing binary file data in the body.
- * @property {string}   Key           S3 key for the file once uploaded, i.e. 'path/to/file.ext'
- */
 
 /**
  * @class RestAPI

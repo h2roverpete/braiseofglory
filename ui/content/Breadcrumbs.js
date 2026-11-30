@@ -1,6 +1,5 @@
 import {useSiteContext} from "./Site";
 import {usePageContext} from "./Page";
-import './Breadcrumbs.css';
 
 /**
  * Display breadcrumb trail in site navigation.
@@ -12,16 +11,22 @@ import './Breadcrumbs.css';
 export default function Breadcrumbs({delimiter}) {
 
   const {siteData} = useSiteContext();
-  const {breadcrumbs} = usePageContext();
+  const {breadcrumbs, error, login} = usePageContext();
 
-  return (<>{breadcrumbs?.length > 0 && (
-    <ol className="breadcrumb">
-      <li className="breadcrumb-item">{siteData?.SiteName}</li>
+  return (<>{breadcrumbs?.length > 0 && !error && !login && (
+    <div className="Breadcrumbs">
+      {siteData?.SiteName}
+      <>&nbsp;&raquo;&nbsp;</>
       {breadcrumbs.map(page => (
-        <li key={page.PageID} className="breadcrumb-item">
+        <span key={page.PageID}>
           {page.NavTitle ? page.NavTitle : page.PageTitle}
-        </li>
+          <>{delimiter ? (
+            <>{delimiter}</>
+          ) : (
+            <>&nbsp;&raquo;&nbsp;</>
+          )}</>
+        </span>
       ))}
-    </ol>
+    </div>
   )}</>);
 }
