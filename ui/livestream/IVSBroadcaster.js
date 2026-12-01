@@ -34,54 +34,40 @@ export default function IVSBroadcaster({data}) {
   // source and setting states
   const [videoSources, setVideoSources] = useState(/** @type [MediaDeviceInfo] */ null);
   const [audioSources, setAudioSources] = useState(/** @type [MediaDeviceInfo] */ null);
-  const [currentVideoSource, setCurrentVideoSource] = useState(/** @type MediaDeviceInfo */ null);
-  const [currentAudioSource, setCurrentAudioSource] = useState(/** @type MediaDeviceInfo */ null);
+  const [currentVideoSource, setCurrentVideoSource] = useState(/** @type String */ null);
+  const [currentAudioSource, setCurrentAudioSource] = useState(/** @type String */ null);
   const [videoSettings, setVideoSettings] = useState(null);
+  const [videoResolution, setVideoResolution] = useState(1080);
+  const [videoAspectRatio, setVideoAspectRatio] = useState('16/9');
+  const [videoFrameRate, setVideoFrameRate] = useState(30);
 
   /**
-   * @typedef StreamConfig
-   *
-   * @property {String} name
-   * @property {Number} maxResolution.width
-   * @property {Number} maxResolution.height
-   * @property {Number} maxBitrate
-   * @property {Number} maxFramerate
+   * @typedef MenuItem
+   * @property {Number|String} value
+   * @property {String} label
    */
 
-  /**
-   * Fixed list of stream configurations.
-   * The first item in the list is the default configuration.
-   *
-   * @type {[StreamConfig]}
-   */
-  const streamConfigs = [
-    {
-      name: '1080p60 Landscape',
-      maxResolution: {width: 1920, height: 1080},
-      maxBitrate: 8500,
-      maxFramerate: 60
-    },
+  /** @type {[MenuItem]} */
+  const videoResolutions = [
+    {value: 1080, label: '1080p'},
+    {value: 720, label: '720p'},
+    {value: 480, label: '480p'},
+  ];
 
-    {
-      name: '1080p30 Landscape',
-      maxResolution: {width: 1920, height: 1080},
-      maxBitrate: 8500,
-      maxFramerate: 30
-    },
-    {
-      name: '720p60 Landscape',
-      maxResolution: {width: 1280, height: 720},
-      maxBitrate: 8500,
-      maxFramerate: 60
-    },
-    {
-      name: '720p30 Landscape',
-      maxResolution: {width: 1280, height: 720},
-      maxBitrate: 8500,
-      maxFramerate: 30
-    },
-  ]
-  const [currentStreamConfig, setCurrentStreamConfig] = useState(/** @type StreamConfig */ streamConfigs[0]);
+  /** @type {[MenuItem]} */
+  const videoAspectRatios = [
+    {value: '16/9', label: '16/9 landscape'},
+    {value: '9/16', label: '16/9 portrait'},
+    {value: '4/3', label: '4/3 landscape'},
+    {value: '3/4', label: '4/3 portrait'},
+    {value: '1', label: 'square'}
+  ];
+
+  /** @type {[MenuItem]} */
+  const videoFrameRates = [
+    {value: 30, label: '30 fps'},
+    {value: 60, label: '60 fps'},
+  ];
 
   useEffect(() => {
     return () => {
@@ -90,37 +76,11 @@ export default function IVSBroadcaster({data}) {
     }
   }, []);
 
-  async function changeStreamConfig(newConfigName) {
-    const newConfig = streamConfigs.find(config => config.name === newConfigName);
-    if (newConfig) {
-      if (isOn) {
-        // create new connection
-        await connect(newConfig);
-        setCurrentStreamConfig(newConfig);
-      } else {
-        // just change config, don't connect
-        setCurrentStreamConfig(newConfig);
-      }
-    } else {
-      showErrorAlert(`Stream configuration ${newConfigName} not found.`);
-    }
-  }
-
   /**
    * Initialize and connect to the streaming client.
-   *
-   * @param [streamConfig] Optionally change the specified stream configuration when connecting.
-   *
    * @returns {Promise<>}
    */
-  async function connect(streamConfig) {
-    if (!streamConfig) {
-      // default to current config
-      streamConfig = currentStreamConfig;
-    } else {
-      // update current config
-      setCurrentStreamConfig(streamConfig);
-    }
+  async function connect() {
 
     // make sure any existing session is disconnected
     await disconnect();
@@ -128,9 +88,9 @@ export default function IVSBroadcaster({data}) {
     // Initialize the IVS Broadcast Client
     clientRef.current = IVSBroadcastClient.create({
       streamConfig: {
-        maxResolution: streamConfig.maxResolution,
-        maxBitrate: streamConfig.maxBitrate,
-        maxFramerate: streamConfig.maxFramerate,
+        maxResolution: getVideoDimensions(),
+        maxBitrate: 8500,
+        maxFramerate: videoFrameRate,
       },
       ingestEndpoint: data.IVSIngestEndpoint,
     });
@@ -140,9 +100,6 @@ export default function IVSBroadcaster({data}) {
 
     // populate input device lists
     await getInputDevices();
-
-    // set client inputs
-    await changeInputs(currentVideoSource?.deviceId, currentAudioSource?.deviceId, streamConfig);
   }
 
   /**
@@ -166,21 +123,10 @@ export default function IVSBroadcaster({data}) {
     }
   }
 
-  /**
-   * Change the input video / audio devices.
-   *
-   * @param {String|null} videoDeviceId  Video device ID, or null or empty string for no video.
-   * @param {String|null} audioDeviceId  Audio device ID, or null or empty string for no audio.
-   * @param {StreamConfig} [streamConfig] Change the stream configuration along with the inputs.
-   *
-   * @returns {Promise<void>}
-   */
-  async function changeInputs(videoDeviceId, audioDeviceId, streamConfig) {
+  async function changeConfig() {
 
-    if (!streamConfig) {
-      // use stream config from states
-      streamConfig = currentStreamConfig;
-    }
+    let dimensions = getVideoDimensions();
+    setAspectRatio(dimensions.width / dimensions.height);
 
     if (clientRef.current) {
 
@@ -190,19 +136,29 @@ export default function IVSBroadcaster({data}) {
       // stop existing media stream and delete it
       stopMediaStream();
 
+      // reconnect the client
+      await connect();
+
       // create a new stream
       const params = {};
-      if (videoDeviceId?.length) {
+      if (currentVideoSource?.length) {
+        if (window.matchMedia("(orientation: portrait)").matches) {
+          // when a mobile device in portrait orientation, request landscape camera
+          dimensions = {
+            width: Math.max(dimensions.width, dimensions.height),
+            height: Math.min(dimensions.width, dimensions.height),
+          };
+        }
         params.video = {
-          deviceId: videoDeviceId,
-          width: {ideal: streamConfig.maxResolution.width},
-          height: {ideal: streamConfig.maxResolution.height},
-          frameRate: {ideal: streamConfig.maxFramerate},
-          aspectRatio: {ideal: streamConfig.maxResolution.width / streamConfig.maxResolution.height},
+          deviceId: currentVideoSource,
+          width: {ideal: dimensions.width},
+          height: {ideal: dimensions.height},
+          frameRate: {ideal: videoFrameRate},
+          aspectRatio: {ideal: eval(videoAspectRatio)},
         };
       }
-      if (audioDeviceId?.length) {
-        params.audio = {deviceId: audioDeviceId};
+      if (currentAudioSource?.length) {
+        params.audio = {deviceId: currentAudioSource};
       }
       if (params.video || params.audio) {
         // create new stream
@@ -226,9 +182,21 @@ export default function IVSBroadcaster({data}) {
         setVideoSettings(null);
       }
     }
-    setCurrentVideoSource(videoSources?.find(source => source.deviceId === videoDeviceId));
-    setCurrentAudioSource(audioSources?.find(source => source.deviceId === audioDeviceId));
   }
+
+  /**
+   * Respond to configuration changes.
+   */
+  useEffect(() => {
+    if (isOn) {
+      // update configuration
+      changeConfig().then().catch(err => showErrorAlert(`Error changing configuration.`, err));
+    } else {
+      // just change preview aspect ratio
+      const dimensions = getVideoDimensions();
+      setAspectRatio(dimensions.width / dimensions.height);
+    }
+  }, [currentVideoSource, currentAudioSource, videoResolution, videoAspectRatio, videoFrameRate]);
 
   /**
    * Disconnect and clean up the streaming client.
@@ -270,6 +238,34 @@ export default function IVSBroadcaster({data}) {
   }
 
   /**
+   * Parse the current resolution and aspect ratio and return target width & height.
+   *
+   * @returns {{width: number, height: number}}
+   */
+  function getVideoDimensions() {
+    const ratio = eval(videoAspectRatio);
+    if (ratio > 1) {
+      // landscape
+      return {
+        width: videoResolution * ratio,
+        height: videoResolution,
+      }
+    } else if (ratio < 1) {
+      // portrait
+      return {
+        width: videoResolution,
+        height: videoResolution * (1 / ratio),
+      }
+    } else {
+      // square
+      return {
+        width: videoResolution,
+        height: videoResolution,
+      }
+    }
+  }
+
+  /**
    * Populate the lists of available input media devices.
    * Triggers camera permissions on the user's device.
    *
@@ -279,13 +275,14 @@ export default function IVSBroadcaster({data}) {
 
     if (!videoSources || !audioSources) {
       // requesting user media triggers permissions
+      const dimensions = getVideoDimensions();
       mediaStreamRef.current = await navigator.mediaDevices.getUserMedia(
         {
           video: {
-            width: {ideal: currentStreamConfig.maxResolution.width},
-            height: {ideal: currentStreamConfig.maxResolution.height},
-            frameRate: {ideal: currentStreamConfig.maxFramerate},
-            aspectRatio: {ideal: currentStreamConfig.maxResolution.width / currentStreamConfig.maxResolution.height},
+            width: {ideal: dimensions.width},
+            height: {ideal: dimensions.height},
+            frameRate: {ideal: videoFrameRate},
+            aspectRatio: {ideal: eval(videoAspectRatio)},
           },
           audio: true
         }
@@ -315,7 +312,6 @@ export default function IVSBroadcaster({data}) {
 
   /**
    * Start broadcasting the RTMP stream and manage states.
-   *
    * @returns {Promise<void>}
    */
   async function startBroadcast() {
@@ -334,7 +330,6 @@ export default function IVSBroadcaster({data}) {
 
   /**
    * Stop broadcasting the RTMP stream (but keep the client active)
-   *
    * @returns {Promise<void>}
    */
   async function stopBroadcast() {
@@ -349,18 +344,35 @@ export default function IVSBroadcaster({data}) {
     }
   }
 
+  /**
+   * Toggle on and off.
+   * @returns {Promise<void>}
+   */
   async function handleOnOff() {
     if (isOn) {
       await disconnect();
       setIsOn(false);
     } else {
       await connect();
+      await changeConfig();
       setIsOn(true);
     }
   }
 
-  return <Fullscreen onPortalHost={setPortalHost} onApi={setFullscreenApi} className={'IVSBroadcaster'}>
-    {portalHost && createPortal(<>
+  /**
+   * Set the aspect ratio of the preview display.
+   * @param {Number} ratio
+   */
+  function setAspectRatio(ratio) {
+    const elem = document.querySelector('.IVSBroadcaster');
+    if (elem) {
+      elem.style.aspectRatio = `${ratio}`;
+      elem.style.width = `min(100cqw, calc(100cqh * ${ratio}))`;
+    }
+  }
+
+  return <Fullscreen onPortalHost={setPortalHost} onApi={setFullscreenApi} className={'IVSBroadcasterFrame'}>
+    {portalHost && createPortal(<div className={'IVSBroadcaster'}>
       <canvas
         ref={canvasRef}
         style={{
@@ -407,18 +419,50 @@ export default function IVSBroadcaster({data}) {
           <BsPower size={12}/>
         </Button>
         <Form.Select
-          name={'StreamConfig'}
+          name={'VideoResolution'}
           size={'sm'}
-          onChange={(e) => changeStreamConfig(e.target.value)}
-          value={currentStreamConfig.name}
+          onChange={(e) => setVideoResolution(parseInt(e.target.value))}
+          value={videoResolution.toString()}
           disabled={isLoading || isStreaming}
         >
-          {streamConfigs?.map(config =>
+          {videoResolutions?.map(item =>
             <option
-              key={config.name}
-              value={config.name}
+              key={item.value.toString()}
+              value={item.value.toString()}
             >
-              {config.name}
+              {item.label}
+            </option>
+          )}
+        </Form.Select>
+        <Form.Select
+          name={'VideoAspectRatio'}
+          size={'sm'}
+          onChange={(e) => setVideoAspectRatio(e.target.value)}
+          value={videoAspectRatio.toString()}
+          disabled={isLoading || isStreaming}
+        >
+          {videoAspectRatios?.map(item =>
+            <option
+              key={item.value}
+              value={item.value}
+            >
+              {item.label}
+            </option>
+          )}
+        </Form.Select>
+        <Form.Select
+          name={'VideoFrameRate'}
+          size={'sm'}
+          onChange={(e) => setVideoFrameRate(parseInt(e.target.value))}
+          value={videoFrameRate.toString()}
+          disabled={isLoading || isStreaming}
+        >
+          {videoFrameRates?.map(item =>
+            <option
+              key={item.value.toString()}
+              value={item.value.toString()}
+            >
+              {item.label}
             </option>
           )}
         </Form.Select>
@@ -426,8 +470,8 @@ export default function IVSBroadcaster({data}) {
           name={'VideoSource'}
           size={'sm'}
           disabled={isLoading || isStreaming}
-          onChange={(e) => changeInputs(e.target.value, currentAudioSource?.deviceId)}
-          value={currentVideoSource?.deviceId || ''}
+          onChange={(e) => setCurrentVideoSource(e.target.value)}
+          value={currentVideoSource}
         >
           {videoSources?.map(source =>
             <option
@@ -443,8 +487,8 @@ export default function IVSBroadcaster({data}) {
           name={'AudioSource'}
           size={'sm'}
           disabled={isLoading || isStreaming}
-          onChange={(e) => changeInputs(currentVideoSource?.deviceId, e.target.value)}
-          value={currentAudioSource?.deviceId || ''}
+          onChange={(e) => setCurrentAudioSource(e.target.value)}
+          value={currentAudioSource}
         >
           {audioSources?.map(source =>
             <option
@@ -479,6 +523,6 @@ export default function IVSBroadcaster({data}) {
           </Button>
         }
       </div>
-    </>, portalHost)}
+    </div>, portalHost)}
   </Fullscreen>;
 }

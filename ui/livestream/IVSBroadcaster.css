@@ -1,6 +1,15 @@
+div.IVSBroadcasterFrame {
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  container-type: inline-size;
+}
+
 div.IVSBroadcaster {
   position: relative;
-  width: 100%;
   aspect-ratio: 16/9;
+  width: min(100cqw, calc(100cqh * (16 / 9)));
   background-color: #000;
 }
