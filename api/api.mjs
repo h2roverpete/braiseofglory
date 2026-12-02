@@ -67,6 +67,7 @@ import axios from "axios";
  * @property {Number} ColSpan
  * @property {Number} ColumnWidth
  * @property {Boolean} HideImageFrame
+ * @property {Boolean} HideFullscreen
  * @property {String} TitleAlign
  * @property {String} TextAlign
  * @property {String} TextVAlign

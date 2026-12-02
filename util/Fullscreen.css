@@ -5,4 +5,5 @@ div.Fullscreen {
   height: 100dvh !important;
   aspect-ratio: unset !important;
   z-index: 2147483647 !important;
+  background-color: #000 !important;
 }
