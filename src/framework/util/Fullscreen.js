@@ -37,17 +37,34 @@ export const FullscreenContext = createContext(/** @type {FullscreenApi} */{});
  *  </Fullscreen>
  * }
  *
+ * @param {RefObject<HTMLDivElement>} ref
  * @param {String} className  Class name for the portal host <div> element created by this component.
+ * @param {CSSProperties} style  Style to apply to the portal host <div> element created by this component.
  * @param {String} [fullscreenClassName]  Optional class name to use for fullscreen mode fine-tuning.
  * @param {ReactNode} children  Child elements.
  * @param {Dispatch<SetStateAction<HTMLDivElement>>} onPortalHost Pass in a state setter to receive the second param to createPortal().
  * @param {Dispatch<SetStateAction<FullscreenApi>>} onApi Pass in a state setter to receive the fullscreen API (same as the context provided by useFullscreenContext())
  * @param {function(Boolean):void} [onFullscreenChange] Receive callbacks when fullscreen state changes.
+ * @param {function(MouseEvent):void} [onMouseOver] Mouse event handler
+ * @param {function(MouseEvent):void} [onMouseLeave] Mouse event handler
  *
  * @returns {JSX.Element}
  * @constructor
  */
-export default function Fullscreen({className, children, onPortalHost, onApi, onFullscreenChange, fullscreenClassName='Fullscreen'}) {
+export default function Fullscreen(
+  {
+    ref,
+    className,
+    style,
+    children,
+    onPortalHost,
+    onApi,
+    onFullscreenChange,
+    fullscreenClassName = 'Fullscreen',
+    onMouseLeave,
+    onMouseOver,
+  }
+) {
 
   const [isFullscreen, setFullscreen] = useState(false);
   const containerRef = useRef(null);
@@ -56,8 +73,18 @@ export default function Fullscreen({className, children, onPortalHost, onApi, on
   const [portalHost] = useState(() => {
     const element = document.createElement('div')
     if (className) {
-      element.classList.add(className);
+      className.split(' ').forEach((name) => {
+        element.classList.add(name)
+      });
     }
+    if (style) {
+      Object.assign(element.style, style);
+    }
+    if (ref) {
+      ref.current = element;
+    }
+    element.onmouseover = onMouseOver;
+    element.onmouseleave = onMouseLeave;
     return element;
   });
 

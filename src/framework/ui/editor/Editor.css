@@ -213,7 +213,7 @@ div.EditSectionButton {
 div.EditSectionImage.Editor.dropdown {
   position: absolute;
   bottom: -5px;
-  right: 2px;
+  left: 2px;
   margin:10px 2px 10px 0;
 }
 

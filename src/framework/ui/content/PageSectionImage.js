@@ -1,8 +1,11 @@
 import {useSiteContext} from "./Site";
-import {lazy, useRef, Suspense} from "react";
+import {lazy, useRef, Suspense, useState} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSectionImage.css';
 import SectionImageGallery from "../gallery/SectionImageGallery";
+import Fullscreen from "../../util/Fullscreen";
+import {BsFullscreen, BsFullscreenExit} from "react-icons/bs";
+import {createPortal} from "react-dom";
 
 const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
 const {DropState} = lazy(() => import("../editor/FileDropTarget"));
@@ -38,6 +41,10 @@ export default function PageSectionImage(
 
   // refs
   const editButtonRef = useRef(null);
+  const fullscreenButtonRef = useRef(/** @type Element */ null);
+
+  const [fullscreenApi, setFullscreenApi] = useState(/** @type FullscreenApi */ null);
+  const [portalHost, setPortalHost] = useState(/** @type HTMLDivElement */ null);
 
   if (!pageSectionData.SectionImage) {
     return <></>;
@@ -57,9 +64,9 @@ export default function PageSectionImage(
   }
 
   const imageDivStyle = {position: 'relative'};
-  let imageDivClassName = 'SectionImage';
+  let imageDivClassName = 'SectionImageFrame';
   const imageStyle = {};
-  let imageClassName = 'img-fluid';
+  let imageClassName = 'SectionImage';
   if (pageSectionData.ImagePosition === 'beside') {
     // align image left or right beside text
     const w = getImageWidth();
@@ -97,57 +104,80 @@ export default function PageSectionImage(
     imageStyle.boxShadow = 'none';
   }
 
+  function handleMouseOver() {
+    if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+    if (supportsHover) fullscreenButtonRef.current?.classList.add('Visible');
+  }
+
+  function handleMouseLeave() {
+    if (canEdit && supportsHover && editButtonRef?.current) editButtonRef.current.hidden = true;
+    if (supportsHover) fullscreenButtonRef.current?.classList.remove('Visible');
+  }
+
   return (
     <>
       {pageSectionData.ImagePosition === 'parallax' ? (<Suspense>
-        <div
-          style={{position: 'relative'}}
+        <Fullscreen
+          className={'SectionImageFrame mb-3'}
           ref={imageRef}
-          onMouseOver={() => {
-            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
-          }}
-          onMouseLeave={() => {
-            if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
-          }}>
-          <div
-            className={`SectionImage col-sm-12 mb-3 parallax-image`}
-            style={{
-              backgroundImage: `url(${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage})`,
-              "animation": "linear move-background",
-              "animationDuration": "auto",
-              "animationTimeline": "scroll()"
-            }}
-            onMouseOver={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
-            }}
-            onMouseLeave={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
-            }}
-          />
-          {canEdit && (<Suspense>
-            <FileDropTarget
-              ref={dropRef}
-              onFileSelected={onFileSelected}
-              onFilesSelected={onFilesSelected}
-              onError={(err) => {
-                showErrorAlert(err);
-                dropRef.current.setDropState(DropState.HIDDEN);
+          onMouseOver={handleMouseOver}
+          onMouseLeave={handleMouseLeave}
+          onPortalHost={setPortalHost}
+          onApi={setFullscreenApi}
+        >
+          {portalHost && createPortal(<>
+            <div
+              className={`SectionImage col-sm-12 parallax-image`}
+              style={{
+                backgroundImage: `url(${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage})`,
+                "animation": "linear move-background",
+                "animationDuration": "auto",
+                "animationTimeline": "scroll()"
+              }}
+              onMouseOver={() => {
+                if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+              }}
+              onMouseLeave={() => {
+                if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
               }}
             />
-            <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
-          </Suspense>)}
-        </div>
+            {canEdit && (<Suspense>
+              <FileDropTarget
+                ref={dropRef}
+                onFileSelected={onFileSelected}
+                onFilesSelected={onFilesSelected}
+                onError={(err) => {
+                  showErrorAlert(err);
+                  dropRef.current.setDropState(DropState.HIDDEN);
+                }}
+              />
+              <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
+            </Suspense>)}
+            {fullscreenApi && !pageSectionData?.HideFullscreen && <>
+              {fullscreenApi.isFullscreen ?
+                <BsFullscreenExit
+                  role={'button'}
+                  className={'FullscreenControl Visible'}
+                  onClick={fullscreenApi?.exitFullscreen}
+                />
+                :
+                <BsFullscreen
+                  ref={fullscreenButtonRef}
+                  role={'button'}
+                  className={`FullscreenControl${supportsHover ? '' : ' Visible'}`}
+                  onClick={fullscreenApi?.requestFullscreen}
+                />
+              }
+            </>}
+          </>, portalHost)}
+        </Fullscreen>
       </Suspense>) : (<>
         {pageSectionData.GalleryID ?
           <div
             style={imageDivStyle}
             className={imageDivClassName}
-            onMouseOver={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
-            }}
-            onMouseLeave={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
-            }}
+            onMouseOver={handleMouseOver}
+            onMouseLeave={handleMouseLeave}
           >
             <SectionImageGallery sectionData={pageSectionData}/>
             <FileDropTarget
@@ -164,39 +194,55 @@ export default function PageSectionImage(
           :
           <>
             {pageSectionData?.SectionImage && (
-              <div
+              <Fullscreen
                 style={imageDivStyle}
                 className={imageDivClassName}
                 data-testid={`SectionImageDiv-${pageSectionData.PageSectionID}`}
-                onMouseOver={() => {
-                  if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
-                }}
-                onMouseLeave={() => {
-                  if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
-                }}
+                onMouseOver={handleMouseOver}
+                onMouseLeave={handleMouseLeave}
+                onApi={setFullscreenApi}
+                onPortalHost={setPortalHost}
               >
-                <img
-                  className={imageClassName}
-                  style={imageStyle}
-                  src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
-                  alt={pageSectionData.SectionImageDescription}
-                  data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
-                  ref={imageRef}
-                />
-
-                {canEdit && (<Suspense>
-                  <FileDropTarget
-                    ref={dropRef}
-                    onFileSelected={onFileSelected}
-                    onFilesSelected={onFilesSelected}
-                    onError={(err) => {
-                      showErrorAlert(err);
-                      dropRef.current.setDropState(DropState.HIDDEN);
-                    }}
+                {portalHost && createPortal(<>
+                  <img
+                    className={imageClassName}
+                    style={imageStyle}
+                    src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
+                    alt={pageSectionData.SectionImageDescription}
+                    data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
+                    ref={imageRef}
                   />
-                  <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
-                </Suspense>)}
-              </div>
+
+                  {canEdit && (<Suspense>
+                    <FileDropTarget
+                      ref={dropRef}
+                      onFileSelected={onFileSelected}
+                      onFilesSelected={onFilesSelected}
+                      onError={(err) => {
+                        showErrorAlert(err);
+                        dropRef.current.setDropState(DropState.HIDDEN);
+                      }}
+                    />
+                    <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
+                  </Suspense>)}
+                  {fullscreenApi && !pageSectionData?.HideFullscreen && <>
+                    {fullscreenApi.isFullscreen ?
+                      <BsFullscreenExit
+                        role={'button'}
+                        className={'FullscreenControl Visible'}
+                        onClick={fullscreenApi?.exitFullscreen}
+                      />
+                      :
+                      <BsFullscreen
+                        ref={fullscreenButtonRef}
+                        role={'button'}
+                        className={`FullscreenControl${supportsHover ? '' : ' Visible'}`}
+                        onClick={fullscreenApi?.requestFullscreen}
+                      />
+                    }
+                  </>}
+                </>, portalHost)}
+              </Fullscreen>
             )}
           </>}
       </>)}
