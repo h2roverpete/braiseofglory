@@ -10,6 +10,7 @@ import '../editor/Editor.css';
  * Manage gallery data.
  *
  * @param {GalleryData} [data]                  Use the provided data.
+ * @param {String} [defaultName]                If no name in data, use this for a default name.
  * @param {Number} [galleryId]                  Load data by gallery ID.
  * @param {Number} [siteId]                     Enforce the provided site ID and don't show the list of sites.
  * @param {function()} [onCancel]               If defined, show cancel button and invoke callback when pressed.
@@ -18,7 +19,7 @@ import '../editor/Editor.css';
  * @returns {JSX.Element}
  * @constructor
  */
-export default function GalleryFields({data, galleryId, siteId, onCancel, onUpdate, onDelete}) {
+export default function GalleryFields({data, defaultName, galleryId, siteId, onCancel, onUpdate, onDelete}) {
 
   const {Galleries, Sites} = useRestApi();
   const {showErrorAlert} = useSiteContext();
@@ -42,7 +43,7 @@ export default function GalleryFields({data, galleryId, siteId, onCancel, onUpda
       })
     } else {
       // default values
-      formData.update({SiteID: siteId});
+      formData.update({SiteID: siteId, GalleryName: defaultName});
     }
   }, [galleryId, siteId, data, showErrorAlert, Galleries]);
 

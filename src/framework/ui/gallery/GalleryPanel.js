@@ -231,9 +231,6 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
     >
       <Gallery gallerySite={gallerySite} galleryPhotos={galleryPhotos} onPhotoChanged={handlePhotoChanged}/>
       {canAddPhotos && (<>
-        {galleryPhotos && galleryPhotos.length === 0 && (
-          <div className={'Editor EmptyElement'} style={{height: '200px'}}>(Empty Gallery)</div>
-        )}
         <FileDropTarget
           ref={fileDropRef}
           onFileSelected={uploadFile}
