@@ -6,10 +6,10 @@ import Extras from "../extras/Extras";
 import {useSiteContext} from "./Site";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSection.css';
+import {DropState} from '../editor/FileDropTarget'
 
 const EditSectionMenu = lazy(() => import("../editor/EditSectionMenu"));
 const EditableField = lazy(() => import("../editor/EditableField"));
-const DropState = lazy(() => import("../editor/FileDropTarget").DropState);
 const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
 const SectionImageGalleryModal = lazy(() => import("../gallery/SectionImageGalleryModal"));
 
@@ -79,20 +79,11 @@ export default function PageSection({pageSectionData, canEdit = false}) {
 
   useEffect(() => {
     // manage drag scripts
-    if (pageSectionData.SectionImage && sectionImageRef.current && dropRef.current) {
-      // make section image the drop target
-      sectionImageRef.current.ondragenter = (e) => dropRef.current.onDragEnter(e, DropState.REPLACE);
-      if (sectionRef.current) {
-        sectionRef.current.ondragenter = undefined;
-      }
-    } else if (!pageSectionData.SectionImage && sectionRef.current && dropRef.current) {
-      // make whole section the drop target
+    if (!pageSectionData.SectionImage && sectionRef.current && dropRef.current) {
+      // make whole section the drop target when there's no image
       sectionRef.current.ondragenter = (e) => dropRef.current.onDragEnter(e, DropState.ADD);
-      if (sectionImageRef.current) {
-        sectionImageRef.current.ondragenter = undefined;
-      }
     }
-  }, [sectionImageRef, pageSectionData])
+  }, [pageSectionData])
 
   const onUploadFile = useCallback((file) => {
     // upload a file that has been dropped, selected from a file dialog
@@ -246,7 +237,7 @@ export default function PageSection({pageSectionData, canEdit = false}) {
       <SectionImageGalleryModal
         sectionData={pageSectionData}
         show={showGalleryModal}
-        onHide={()=>setShowGalleryModal(false)}
+        onHide={() => setShowGalleryModal(false)}
         onUpdate={updatePageSection}
       />
     </Suspense>);

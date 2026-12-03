@@ -1,14 +1,14 @@
 import {useSiteContext} from "./Site";
-import {lazy, useRef, Suspense, useState, useMemo} from "react";
+import {lazy, useRef, Suspense, useState, useMemo, useCallback} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSectionImage.css';
 import SectionImageGallery from "../gallery/SectionImageGallery";
-import Fullscreen from "../../util/Fullscreen";
+import Fullscreen, {fixSwiperLayout} from "../../util/Fullscreen";
 import {BsFullscreen, BsFullscreenExit} from "react-icons/bs";
 import {createPortal} from "react-dom";
+import {DropState} from "../editor/FileDropTarget";
 
 const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
-const {DropState} = lazy(() => import("../editor/FileDropTarget"));
 const PageSectionImageMenu = lazy(() => import("./PageSectionImageMenu"));
 
 /**
@@ -45,6 +45,7 @@ export default function PageSectionImage(
 
   const [fullscreenApi, setFullscreenApi] = useState(/** @type FullscreenApi */ null);
   const [portalHost, setPortalHost] = useState(/** @type HTMLDivElement */ null);
+  const swiperRef = useRef(null);
 
   /**
    * Get image display width.
@@ -59,6 +60,7 @@ export default function PageSectionImage(
     }
   }
 
+  // build style and class name for image and enclosing <div> element
   const imageDivStyle = {position: 'relative'};
   let imageDivClassName = 'SectionImageFrame';
   const imageStyle = {};
@@ -101,7 +103,7 @@ export default function PageSectionImage(
   }
 
   function handleMouseOver() {
-    if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
+    if (canEdit && supportsHover && editButtonRef?.current) editButtonRef.current.hidden = false;
     if (supportsHover) fullscreenButtonRef.current?.classList.add('Visible');
   }
 
@@ -109,6 +111,18 @@ export default function PageSectionImage(
     if (canEdit && supportsHover && editButtonRef?.current) editButtonRef.current.hidden = true;
     if (supportsHover) fullscreenButtonRef.current?.classList.remove('Visible');
   }
+
+  function handleDragEnter(event) {
+    dropRef.current?.onDragEnter(event, pageSectionData.SectionImage ? DropState.REPLACE : DropState.ADD);
+  }
+
+  const handleFullscreenChange = useCallback((fullscreen) => {
+    // fix swiper layout bugs on fullscreen transitions
+    console.debug(`Fullscreen ${fullscreen}, swiperRef.current=${swiperRef.current}`);
+    if (swiperRef.current) {
+      fixSwiperLayout(swiperRef.current);
+    }
+  }, []);
 
   const fullscreenControls = useMemo(() => <>
     {fullscreenApi && !pageSectionData?.HideFullscreen && <>
@@ -127,7 +141,36 @@ export default function PageSectionImage(
         />
       }
     </>}
-  </>, [fullscreenApi, pageSectionData]);
+  </>, [fullscreenApi, pageSectionData, supportsHover]);
+
+  function handleFileSelected(file) {
+    // handle single file drop
+    if (swiperRef.current) {
+      // drop to gallery
+    } else {
+      // drop to section image
+      onFileSelected?.(file);
+    }
+  }
+  function handleFilesSelected(files) {
+    // multiple file drop is for gallery
+  }
+
+  const editControls = useMemo(() => <>
+    {canEdit && <>
+      <FileDropTarget
+        ref={dropRef}
+        onFileSelected={handleFileSelected}
+        onFilesSelected={handleFilesSelected}
+        onError={(err) => {
+          showErrorAlert(err);
+          dropRef.current.setDropState(DropState.HIDDEN);
+        }}
+        multiple={swiperRef.current !== null}
+      />
+      <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
+    </>}
+  </>, [canEdit, pageSectionData, dropRef, onFileSelected, onFilesSelected, showErrorAlert]);
 
   return (
     <>
@@ -135,10 +178,12 @@ export default function PageSectionImage(
         <Fullscreen
           className={'SectionImageFrame mb-3'}
           ref={imageRef}
+          style={imageDivStyle}
+          onApi={setFullscreenApi}
+          onPortalHost={setPortalHost}
           onMouseOver={handleMouseOver}
           onMouseLeave={handleMouseLeave}
-          onPortalHost={setPortalHost}
-          onApi={setFullscreenApi}
+          onDragEnter={handleDragEnter}
         >
           {portalHost && createPortal(<>
             <div
@@ -156,52 +201,39 @@ export default function PageSectionImage(
                 if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
               }}
             />
-            {canEdit && (<Suspense>
-              <FileDropTarget
-                ref={dropRef}
-                onFileSelected={onFileSelected}
-                onFilesSelected={onFilesSelected}
-                onError={(err) => {
-                  showErrorAlert(err);
-                  dropRef.current.setDropState(DropState.HIDDEN);
-                }}
-              />
-              <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
-            </Suspense>)}
+            {editControls}
             {fullscreenControls}
           </>, portalHost)}
         </Fullscreen>
       </Suspense>) : (<>
         {pageSectionData.GalleryID ?
-          <div
+          <Fullscreen
             style={imageDivStyle}
             className={imageDivClassName}
+            onApi={setFullscreenApi}
+            onPortalHost={setPortalHost}
             onMouseOver={handleMouseOver}
             onMouseLeave={handleMouseLeave}
+            onDragEnter={handleDragEnter}
+            onFullscreenChange={handleFullscreenChange}
           >
-            <SectionImageGallery sectionData={pageSectionData}/>
-            <FileDropTarget
-              ref={dropRef}
-              onFileSelected={onFileSelected}
-              onFilesSelected={onFilesSelected}
-              onError={(err) => {
-                showErrorAlert(err);
-                dropRef.current.setDropState(DropState.HIDDEN);
-              }}
-            />
-            {canEdit && <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>}
-          </div>
+            {portalHost && createPortal(<>
+              <SectionImageGallery sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}/>
+              {editControls}
+              {fullscreenControls}
+            </>, portalHost)}
+          </Fullscreen>
           :
           <>
-            {pageSectionData?.SectionImage && (
+            {pageSectionData?.SectionImage && <>
               <Fullscreen
                 style={imageDivStyle}
                 className={imageDivClassName}
-                data-testid={`SectionImageDiv-${pageSectionData.PageSectionID}`}
-                onMouseOver={handleMouseOver}
-                onMouseLeave={handleMouseLeave}
                 onApi={setFullscreenApi}
                 onPortalHost={setPortalHost}
+                onMouseOver={handleMouseOver}
+                onMouseLeave={handleMouseLeave}
+                onDragEnter={handleDragEnter}
               >
                 {portalHost && createPortal(<>
                   <img
@@ -212,23 +244,11 @@ export default function PageSectionImage(
                     data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
                     ref={imageRef}
                   />
-
-                  {canEdit && (<Suspense>
-                    <FileDropTarget
-                      ref={dropRef}
-                      onFileSelected={onFileSelected}
-                      onFilesSelected={onFilesSelected}
-                      onError={(err) => {
-                        showErrorAlert(err);
-                        dropRef.current.setDropState(DropState.HIDDEN);
-                      }}
-                    />
-                    <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
-                  </Suspense>)}
+                  {editControls}
                   {fullscreenControls}
                 </>, portalHost)}
               </Fullscreen>
-            )}
+            </>}
           </>}
       </>)}
     </>);
