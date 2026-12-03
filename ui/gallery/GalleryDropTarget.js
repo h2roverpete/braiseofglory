@@ -1,5 +1,5 @@
 import FileDropTarget, {DropState} from "../editor/FileDropTarget";
-import React from "react";
+import React, {useEffect, useState} from "react";
 import {useRestApi} from "../../api/RestApi";
 import {useSiteContext} from "../content/Site";
 
@@ -8,21 +8,34 @@ import {useSiteContext} from "../content/Site";
  * Drop target for photo galleries.
  * Encapsulates the normal <FileDropTarget> and implements all upload functions.
  *
- * @param {GalleryData} galleryData                   Gallery data.
+ * @param {GalleryData} galleryData               Gallery data.
+ * @param {Number} galleryID                      Gallery ID if data not provided.
  * @param {RefObject<DropFunctions>} apiRef        Reference to the drop functions.
  * @param {function([PhotoData]):void} onPhotosAdded    Callback when one or more photos are added
  *
  * @constructor
  */
-export default function GalleryDropTarget({galleryData, onPhotosAdded, apiRef}) {
+export default function GalleryDropTarget({galleryData, galleryId, onPhotosAdded, apiRef}) {
 
+  // imports
   const {Galleries} = useRestApi();
   const {showErrorAlert} = useSiteContext();
+
+  // states
+  const [gallery, setGallery] = useState(galleryData);
+
+  useEffect(() => {
+    if (!gallery && galleryId) {
+      Galleries.getGallery(galleryId).then((result) => {
+        setGallery(result);
+      }).catch(error => showErrorAlert(`Error laoding gallery.`,error));
+    }
+  }, [galleryId, gallery, setGallery]);
 
   function uploadFile(file) {
     console.debug(`Uploading photo...`);
     apiRef.current?.setDropState(DropState.UPLOADING);
-    Galleries.uploadPhoto(galleryData.SiteID, galleryData.GalleryID, file)
+    Galleries.uploadPhoto(gallery.SiteID, gallery.GalleryID, file)
       .then((result) => {
         console.debug(`Photo uploaded successfully.`);
         apiRef.current?.setDropState(DropState.HIDDEN);
@@ -47,7 +60,7 @@ export default function GalleryDropTarget({galleryData, onPhotosAdded, apiRef}) 
     for (const file of files) {
       promises.push(
         new Promise((resolve, reject) => {
-            Galleries.uploadPhoto(galleryData.SiteID, galleryData.GalleryID, file)
+            Galleries.uploadPhoto(gallery.SiteID, gallery.GalleryID, file)
               .then((result) => {
                 console.debug(`Photo uploaded successfully.`);
                 progress.now++;

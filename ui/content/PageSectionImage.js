@@ -7,6 +7,7 @@ import Fullscreen, {fixSwiperLayout} from "../../util/Fullscreen";
 import {BsFullscreen, BsFullscreenExit} from "react-icons/bs";
 import {createPortal} from "react-dom";
 import {DropState} from "../editor/FileDropTarget";
+import GalleryDropTarget from "../gallery/GalleryDropTarget";
 
 const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
 const PageSectionImageMenu = lazy(() => import("./PageSectionImageMenu"));
@@ -113,16 +114,12 @@ export default function PageSectionImage(
   }
 
   function handleDragEnter(event) {
-    dropRef.current?.onDragEnter(event, pageSectionData.SectionImage ? DropState.REPLACE : DropState.ADD);
-  }
-
-  const handleFullscreenChange = useCallback((fullscreen) => {
-    // fix swiper layout bugs on fullscreen transitions
-    console.debug(`Fullscreen ${fullscreen}, swiperRef.current=${swiperRef.current}`);
-    if (swiperRef.current) {
-      fixSwiperLayout(swiperRef.current);
+    if (pageSectionData.GalleryID) {
+      dropRef.current?.onDragEnter(event, DropState.ADD);
+    } else {
+      dropRef.current?.onDragEnter(event, pageSectionData.SectionImage ? DropState.REPLACE : DropState.ADD);
     }
-  }, []);
+  }
 
   const fullscreenControls = useMemo(() => <>
     {fullscreenApi && !pageSectionData?.HideFullscreen && <>
@@ -152,22 +149,30 @@ export default function PageSectionImage(
       onFileSelected?.(file);
     }
   }
+
   function handleFilesSelected(files) {
     // multiple file drop is for gallery
   }
 
   const editControls = useMemo(() => <>
     {canEdit && <>
-      <FileDropTarget
-        ref={dropRef}
-        onFileSelected={handleFileSelected}
-        onFilesSelected={handleFilesSelected}
-        onError={(err) => {
-          showErrorAlert(err);
-          dropRef.current.setDropState(DropState.HIDDEN);
-        }}
-        multiple={swiperRef.current !== null}
-      />
+      {pageSectionData.GalleryID ?
+        <GalleryDropTarget
+          apiRef={dropRef}
+          galleryId={pageSectionData.GalleryID}
+        />
+        :
+        <FileDropTarget
+          ref={dropRef}
+          onFileSelected={handleFileSelected}
+          onFilesSelected={handleFilesSelected}
+          onError={(err) => {
+            showErrorAlert(err);
+            dropRef.current.setDropState(DropState.HIDDEN);
+          }}
+          multiple={swiperRef.current !== null}
+        />
+      }
       <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
     </>}
   </>, [canEdit, pageSectionData, dropRef, onFileSelected, onFilesSelected, showErrorAlert]);
@@ -215,7 +220,6 @@ export default function PageSectionImage(
             onMouseOver={handleMouseOver}
             onMouseLeave={handleMouseLeave}
             onDragEnter={handleDragEnter}
-            onFullscreenChange={handleFullscreenChange}
           >
             {portalHost && createPortal(<>
               <SectionImageGallery sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}/>

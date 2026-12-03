@@ -50,7 +50,7 @@ export default function CrudButtons(
           size={size}
           variant="primary"
           onClick={() => onUpdate(formData.edits)}
-          disabled={!isDataValid(formData.edits) || !formData.isDataChanged() || updating || deleting}
+          disabled={!isDataValid(formData.edits) || (!formData.isDataChanged() && formData[keyName]) || updating || deleting}
         >
           <div style={{display: 'grid', placeItems: 'center'}}>
             <div style={{

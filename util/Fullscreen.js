@@ -86,7 +86,7 @@ export default function Fullscreen(
   // portal wrapper
   const [portalHost] = useState(() => {
     const element = document.createElement('div')
-    setHasNativeFullscreen(element.requestFullscreen !== null); // comment out to force non-native on desktop
+    setHasNativeFullscreen(document.fullscreenEnabled); // comment out to force non-native on desktop
     if (className) {
       className.split(' ').forEach((name) => {
         element.classList.add(name)

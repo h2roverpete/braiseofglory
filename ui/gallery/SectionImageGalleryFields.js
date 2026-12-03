@@ -2,15 +2,17 @@ import {useFormData} from "../editor/FormEditor";
 import {useEffect, useState} from "react";
 import {useSiteContext} from "../content/Site";
 import {useRestApi} from "../../api/RestApi";
-import {Col, Form, Row} from "react-bootstrap";
+import {Button, Col, Form, Row} from "react-bootstrap";
 import CrudButtons from "../editor/CrudButtons";
+import GalleryModal from "./GalleryModal";
+import {usePageContext} from "../content/Page";
 
 const aspectRatios = [
   {
     value: '16/9',
     label: '16x9 landscape',
   },
- {
+  {
     value: '4/3',
     label: '4x3 landscape',
   },
@@ -39,6 +41,7 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
 
   // imports
   const {siteData, showErrorAlert} = useSiteContext();
+  const {pageData} = usePageContext();
   const formData = useFormData();
   const {Galleries, PageSections} = useRestApi();
 
@@ -46,6 +49,7 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
   const [galleryList, setGalleryList] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showCreateGallery, setShowCreateGallery] = useState(false);
 
   useEffect(() => {
     // load gallery list
@@ -61,21 +65,27 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
     formData.setData(sectionData);
   }, [sectionData, formData]);
 
-  function isDataValid(){
+  function isDataValid() {
     return formData.edits.GalleryID > 0 && formData.edits.ImageAspectRatio?.length
   }
 
   function handleUpdate() {
     setUpdating(true);
-    PageSections.insertOrUpdatePageSection(formData.edits).then(result=>{
+    PageSections.insertOrUpdatePageSection(formData.edits).then(result => {
       onUpdate?.(result);
       setUpdating(false);
     }).catch(err => showErrorAlert(`Error updating.`, err));
   }
 
+  function handleGalleryUpdate(data) {
+    // user created a new gallery
+    setGalleryList([...galleryList, data]);
+    formData.onDataChanged({name: 'GalleryID', value: data.GalleryID});
+  }
+
   function handleDelete() {
     setDeleting(true);
-    PageSections.insertOrUpdatePageSection({...formData.edits, GalleryID: 0, ImageAspectRatio: ''}).then(result=>{
+    PageSections.insertOrUpdatePageSection({...formData.edits, GalleryID: 0, ImageAspectRatio: ''}).then(result => {
       onUpdate?.(result);
       setDeleting(false);
     }).catch(err => showErrorAlert(`Error removing gallery.`, err));
@@ -103,6 +113,16 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
             <option key={gallery.GalleryID} value={gallery.GalleryID}>{gallery.GalleryName}</option>
           ))}
         </Form.Select>
+      </Col>
+      <Col sm={3}>
+        <Button
+          className="text-nowrap"
+          size={'sm'}
+          variant={'secondary'}
+          onClick={() => setShowCreateGallery(true)}
+        >
+          New Gallery
+        </Button>
       </Col>
     </Row>
     <Row className="mt-2">
@@ -136,6 +156,13 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
       updating={updating}
       deleting={deleting}
       deleteAction={'Remove'}
+    />
+    <GalleryModal
+      show={showCreateGallery}
+      siteId={siteData.SiteID}
+      defaultName={pageData.NavTitle}
+      onUpdate={handleGalleryUpdate}
+      onHide={() => setShowCreateGallery(false)}
     />
   </>;
 }

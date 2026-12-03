@@ -3,10 +3,10 @@ import React, {useEffect, useRef, useState} from "react";
 import {useSiteContext} from "../content/Site";
 import {Swiper, SwiperSlide} from "swiper/react";
 import './SectionImageGallery.css';
-import {Autoplay, EffectFade, Virtual} from "swiper/modules";
+import {Autoplay, EffectFade} from "swiper/modules";
 import 'swiper/css/effect-fade';
 
-export default function SectionImageGallery({sectionData, onSwiper}) {
+export default function SectionImageGallery({sectionData, onSwiper, galleryApiRef}) {
 
   // imports
   const {Galleries, Sites} = useRestApi();
@@ -78,7 +78,7 @@ export default function SectionImageGallery({sectionData, onSwiper}) {
           aspectRatio: sectionData.ImageAspectRatio,
           opacity: 0 // initially hidden
         }}
-        modules={[Virtual, Autoplay, EffectFade]}
+        modules={[Autoplay, EffectFade]}
         speed={2000}
         loop={true}
         autoplay={{
@@ -87,12 +87,7 @@ export default function SectionImageGallery({sectionData, onSwiper}) {
         }}
         effect="fade"
         fadeEffect={{
-          crossFade: false,
-        }}
-        virtual={{
-          enabled: true,
-          addSlidesBefore: 1,
-          addSlidesAfter: 1,
+          crossFade: true
         }}
         onSwiper={(s) => {
           swiperRef.current = s;
@@ -124,6 +119,7 @@ export default function SectionImageGallery({sectionData, onSwiper}) {
         {gallerySite && galleryPhotos?.map((photo) =>
           <SwiperSlide key={photo.PhotoID}>
             <img
+              loading={'lazy'}
               className={'SectionImageGalleryImage'}
               src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
               alt={photo.PhotoDescription}
