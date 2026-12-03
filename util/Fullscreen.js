@@ -28,6 +28,7 @@ export const FullscreenContext = createContext(/** @type {FullscreenApi} */{});
  * @example
  *
  * function MyFullscreenComponent({...}) {
+ *  ...
  *  const [portalHost, setPortalHost] = useState(null);
  *  const [fullscreenApi, setFullscreenApi] = useState(null);
  *  return <Fullscreen onPortalHost={setPortalHost} onApi={setFullscreenApi} className={'MyFullscreenWrapperClass'}>
@@ -37,16 +38,24 @@ export const FullscreenContext = createContext(/** @type {FullscreenApi} */{});
  *  </Fullscreen>
  * }
  *
- * @param {RefObject<HTMLDivElement>} ref
- * @param {String} className  Class name for the portal host <div> element created by this component.
- * @param {CSSProperties} style  Style to apply to the portal host <div> element created by this component.
- * @param {String} [fullscreenClassName]  Optional class name to use for fullscreen mode fine-tuning.
- * @param {ReactNode} children  Child elements.
+ * Properties & event handlers of the portal host <div> element returned by onPortalHost().
+ *
+ * @param {String} [className] Class name for the portal host <div>.
+ * @param {String} [fullscreenClassName]  Class name added to host <div> when fullscreen, for fine-tuning.
+ * @param {Partial<CSSProperties>} [style]  Style to apply to the portal host <div>.
+ * @param {function(MouseEvent):void} [onMouseOver] Mouse event handler for the portal host <div>
+ * @param {function(MouseEvent):void} [onMouseLeave] Mouse event handler for the portal host <div>
+ *
+ * Portal host <div> element
+ *
  * @param {Dispatch<SetStateAction<HTMLDivElement>>} onPortalHost Pass in a state setter to receive the second param to createPortal().
- * @param {Dispatch<SetStateAction<FullscreenApi>>} onApi Pass in a state setter to receive the fullscreen API (same as the context provided by useFullscreenContext())
+ * @param {RefObject<HTMLDivElement>} [ref] Reference to the portal host <div> element
+ *
+ * Other params
+ *
+ * @param {Dispatch<SetStateAction<FullscreenApi>>} [onApi] Pass in a state setter to receive the fullscreen API (same as the context provided by useFullscreenContext())
  * @param {function(Boolean):void} [onFullscreenChange] Receive callbacks when fullscreen state changes.
- * @param {function(MouseEvent):void} [onMouseOver] Mouse event handler
- * @param {function(MouseEvent):void} [onMouseLeave] Mouse event handler
+ * @param {ReactNode} children  Child elements, should only contain the element created by createPortal()
  *
  * @returns {JSX.Element}
  * @constructor
@@ -141,7 +150,6 @@ export default function Fullscreen(
     }
   }, [portalHost, setFullscreen, onFullscreenChange]);
 
-
   const fullscreenContext = useMemo(() => {
     return {
       isFullscreen: isFullscreen,
@@ -152,7 +160,6 @@ export default function Fullscreen(
 
   const handleFullscreenChange = useCallback(() => {
     // respond to a native fullscreen change event
-    // timing doesn't work properly if this is wrapped in useCallback()
     setFullscreen(document.fullscreenElement !== null);
     onFullscreenChange?.(document.fullscreenElement !== null);
   }, [setFullscreen, onFullscreenChange]);

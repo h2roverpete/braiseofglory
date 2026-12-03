@@ -43,7 +43,7 @@ const IMAGE_MIME_TYPES = [
  * @typedef DropFunctions
  *
  * @property {function()} selectFile
- * @property {function(Event, String)} onDragEnter
+ * @property {function(DragEvent<HTMLDivElement>, String):void} onDragEnter
  * @property {function(String)} setDropState
  * @property {function(ProgressData|void):ProgressData|void} setProgress
  */
