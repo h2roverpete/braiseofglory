@@ -81,6 +81,8 @@ export function FileDropTarget({ref, onFileSelected, onFilesSelected, onError, m
         return (<span>Drop file to replace image.</span>);
       case DropState.ADD:
         return (<span>Drop file to add image.</span>);
+      case DropState.ADD_MULTIPLE:
+        return (<span>Drop files to add multiple images.</span>);
       case DropState.UPLOADING:
         return (
           <span>
@@ -121,11 +123,11 @@ export function FileDropTarget({ref, onFileSelected, onFilesSelected, onError, m
    * @param e {DragEvent} Original drag enter event.
    * @param [state] {String} State to display in UI.
    */
-  const onDragEnter = useCallback((e, state) => {
+  const onDragEnter = useCallback((e, state = DropState.ADD) => {
     console.log(`DropTarget onDragEnter.`);
     const files = filterDragItems(e.dataTransfer.items)
     if ((multiple === true && files.length > 0) || (!multiple && files.length === 1)) {
-      setDropState(state ? state : DropState.ADD);
+      setDropState(files.length > 1 ? DropState.ADD_MULTIPLE : state);
       e.preventDefault();
     }
   }, [filterDragItems, setDropState, multiple]);
@@ -223,7 +225,7 @@ export function FileDropTarget({ref, onFileSelected, onFilesSelected, onError, m
   const selectFile = useCallback(() => {
     fileInputRef.current.accept = mimeTypes.join(',');
     fileInputRef.current.click();
-  },[fileInputRef, mimeTypes]);
+  }, [fileInputRef, mimeTypes]);
 
   /**
    * Handle file selection(s) from the file picker dialog.
@@ -269,7 +271,6 @@ export function FileDropTarget({ref, onFileSelected, onFilesSelected, onError, m
     <div
       className={`DropFile Editor ${dropState}`}
       hidden={dropState === DropState.HIDDEN}
-      onDragEnter={onDragEnter}
       onDrop={onDrop}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -300,6 +301,7 @@ export class DropState {
   static INSERT = 'upload';
   static REPLACE = 'replace';
   static ADD = 'add';
+  static ADD_MULTIPLE = 'addmultiple';
   static UPLOADING = 'uploading';
   static UPLOADING_MULTIPLE = 'uploadingmultiple';
   static HIDDEN = 'hidden';

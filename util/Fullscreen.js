@@ -45,6 +45,8 @@ export const FullscreenContext = createContext(/** @type {FullscreenApi} */{});
  * @param {Partial<CSSProperties>} [style]  Style to apply to the portal host <div>.
  * @param {function(MouseEvent):void} [onMouseOver] Mouse event handler for the portal host <div>
  * @param {function(MouseEvent):void} [onMouseLeave] Mouse event handler for the portal host <div>
+ * @param {function(MouseEvent):void} [onDragEnter] Mouse event handler for the portal host <div>
+ * @param {function(MouseEvent):void} [onDragLeave] Mouse event handler for the portal host <div>
  *
  * Portal host <div> element
  *
@@ -72,15 +74,19 @@ export default function Fullscreen(
     fullscreenClassName = 'Fullscreen',
     onMouseLeave,
     onMouseOver,
+    onDragEnter,
+    onDragLeave,
   }
 ) {
 
   const [isFullscreen, setFullscreen] = useState(false);
+  const [hasNativeFullscreen, setHasNativeFullscreen] = useState(false);
   const containerRef = useRef(null);
 
   // portal wrapper
   const [portalHost] = useState(() => {
     const element = document.createElement('div')
+    setHasNativeFullscreen(element.requestFullscreen !== null); // comment out to force non-native on desktop
     if (className) {
       className.split(' ').forEach((name) => {
         element.classList.add(name)
@@ -94,6 +100,8 @@ export default function Fullscreen(
     }
     element.onmouseover = onMouseOver;
     element.onmouseleave = onMouseLeave;
+    element.ondragenter = onDragEnter;
+    element.ondragleave = onDragLeave;
     return element;
   });
 
@@ -104,7 +112,7 @@ export default function Fullscreen(
 
   useLayoutEffect(() => {
     // manage fullscreen mode
-    if (document.fullscreenEnabled) {
+    if (hasNativeFullscreen) {
       if (containerRef.current && portalHost.parentNode !== containerRef.current) {
         // only set initial parent, native fullscreen handles the rest
         containerRef.current?.appendChild(portalHost);
@@ -120,10 +128,10 @@ export default function Fullscreen(
         }
       };
     }
-  }, [containerRef, isFullscreen, portalHost]);
+  }, [containerRef, isFullscreen, portalHost, hasNativeFullscreen]);
 
   const requestFullscreen = useCallback(async () => {
-    if (document.fullscreenEnabled) {
+    if (hasNativeFullscreen) {
       await portalHost.requestFullscreen();
       // let event listener handle fullscreen flag
     } else {
@@ -132,12 +140,11 @@ export default function Fullscreen(
       }
       document.body.appendChild(portalHost);
       setFullscreen(true);
-      onFullscreenChange?.(true);
     }
-  }, [portalHost, setFullscreen, onFullscreenChange]);
+  }, [portalHost, setFullscreen, hasNativeFullscreen, fullscreenClassName]);
 
   const exitFullscreen = useCallback(async () => {
-    if (document.fullscreenEnabled) {
+    if (hasNativeFullscreen) {
       await document.exitFullscreen();
       // let event listener handle fullscreen flag
     } else {
@@ -146,9 +153,8 @@ export default function Fullscreen(
       }
       containerRef.current.appendChild(portalHost);
       setFullscreen(false);
-      onFullscreenChange?.(false);
     }
-  }, [portalHost, setFullscreen, onFullscreenChange]);
+  }, [portalHost, setFullscreen, hasNativeFullscreen, fullscreenClassName]);
 
   const fullscreenContext = useMemo(() => {
     return {
@@ -161,18 +167,22 @@ export default function Fullscreen(
   const handleFullscreenChange = useCallback(() => {
     // respond to a native fullscreen change event
     setFullscreen(document.fullscreenElement !== null);
-    onFullscreenChange?.(document.fullscreenElement !== null);
-  }, [setFullscreen, onFullscreenChange]);
+  }, [setFullscreen]);
 
   useEffect(() => {
-    if (document.fullscreenEnabled) {
+    if (hasNativeFullscreen) {
       // when fullscreen is supported, keep flag in sync with actual state
       document.addEventListener('fullscreenchange', handleFullscreenChange);
       return () => {
         document.removeEventListener('fullscreenchange', handleFullscreenChange);
       }
     }
-  }, [handleFullscreenChange]);
+  }, [handleFullscreenChange, hasNativeFullscreen]);
+
+  useEffect(() => {
+    // notify listener when fullscreen changes
+    onFullscreenChange?.(isFullscreen);
+  }, [isFullscreen, onFullscreenChange]);
 
   useEffect(() => {
     // refresh the api when fullscreen mode changes
@@ -193,4 +203,23 @@ export default function Fullscreen(
  */
 export function useFullscreenContext() {
   return useContext(FullscreenContext)
+}
+
+/**
+ * Utility function for fixing swiper layouts when transitioning to/from fullscreen display.
+ * @param swiper  Swiper to fix (pass the swiper API, not the React Element)
+ */
+export function fixSwiperLayout(swiper) {
+  if (swiper && !swiper.destroyed) {
+    setTimeout(() => {
+      // need to use setTimeout, requestAnimationFrame timing is too fast
+      // kick the layout by switching slides
+      if (swiper.slides.length > 1) {
+        const current = swiper.activeIndex;
+        const tempIndex = current === 0 ? 1 : current - 1;
+        swiper.slideTo(tempIndex, 0, false);
+        swiper.slideTo(current, 0, false);
+      }
+    }, 100);
+  }
 }

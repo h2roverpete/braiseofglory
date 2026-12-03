@@ -4,7 +4,7 @@ import React, {useCallback, useRef, useState} from "react";
 import {BsChevronLeft, BsChevronRight, BsFullscreen, BsFullscreenExit, BsPause, BsPlay} from "react-icons/bs";
 import 'swiper/css';
 import 'swiper/css/effect-fade';
-import Fullscreen from "../../util/Fullscreen";
+import Fullscreen, {fixSwiperLayout} from "../../util/Fullscreen";
 import {createPortal} from "react-dom";
 
 export default function Gallery({gallerySite, galleryPhotos, onPhotoChanged}) {
@@ -39,21 +39,10 @@ export default function Gallery({gallerySite, galleryPhotos, onPhotoChanged}) {
     }
   }
 
-  const handleFullscreenChange = useCallback((fullscreen) => {
-    // fix layout bugs on fullscreen transitions
-    setTimeout(() => {
-      // need to use setTimeout, requestAnimationFrame timing is too fast
-      if (swiperRef.current && !swiperRef.current.destroyed) {
-        console.debug(`Updating swiper on fullscreen change to ${fullscreen}.`);
-        // kick the layout by switching slides
-        if (swiperRef.current.slides.length > 1) {
-          const current = swiperRef.current.activeIndex;
-          const tempIndex = current === 0 ? 1 : current - 1;
-          swiperRef.current.slideTo(tempIndex, 0, false);
-          swiperRef.current.slideTo(current, 0, false);
-        }
-      }
-    }, 100);
+  const handleFullscreenChange = useCallback(() => {
+    if (swiperRef.current) {
+      fixSwiperLayout(swiperRef.current);
+    }
   }, [swiperRef]);
 
   return <Fullscreen

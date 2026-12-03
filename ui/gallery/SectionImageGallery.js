@@ -1,21 +1,18 @@
 import {useRestApi} from "../../api/RestApi";
-import React, {lazy, Suspense, useEffect, useRef, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {useSiteContext} from "../content/Site";
 import {Swiper, SwiperSlide} from "swiper/react";
 import './SectionImageGallery.css';
 import {Autoplay, EffectFade, Virtual} from "swiper/modules";
 import 'swiper/css/effect-fade';
-import {Permission, Resource} from "../../auth/Permissions";
-import {useAuth} from "../../auth/AuthProvider";
 
-const GalleryDropTarget = lazy(() => import("./GalleryDropTarget"));
+export default function SectionImageGallery({sectionData, onSwiper}) {
 
-export default function SectionImageGallery({sectionData}) {
-
+  // imports
   const {Galleries, Sites} = useRestApi();
   const {showErrorAlert} = useSiteContext();
-  const {hasPermission} = useAuth();
 
+  // states
   const [gallery, setGallery] = useState(/** @type GalleryData */null);
   const [gallerySite, setGallerySite] = useState(/** @type SiteData */null);
   const [galleryPhotos, setGalleryPhotos] = useState(/** @type [PhotoData] */null);
@@ -23,8 +20,6 @@ export default function SectionImageGallery({sectionData}) {
   const apiRef = useRef(/** @type {DropFunctions} */ null);
   const swiperRef = useRef(/** @type {Swiper} */ null);
   const swiperElementRef = useRef(/** @type {Element} */ null);
-
-  const canEdit = hasPermission?.(Resource.PAGE, Permission.EDIT);
 
   useEffect(() => {
     if (sectionData?.GalleryID && !gallery) {
@@ -102,6 +97,7 @@ export default function SectionImageGallery({sectionData}) {
         onSwiper={(s) => {
           swiperRef.current = s;
           s.autoplay.stop();
+          onSwiper?.(s);
         }}
         onAfterInit={() => {
           // avoid initial layout weirdness and fade in smoothly
@@ -120,7 +116,7 @@ export default function SectionImageGallery({sectionData}) {
             // start autoplay after showing first slide for 5 seconds
             setTimeout(() => {
               swiperRef.current.slideNext();
-              swiperRef.current.autoplay.start();
+              swiperRef.current.autoplay?.start();
             }, 5000)
           }, sectionData.SectionImage ? 5000 : 2000)
         }}
@@ -136,14 +132,5 @@ export default function SectionImageGallery({sectionData}) {
         )}
       </Swiper>}
     </div>
-    {canEdit &&
-      <Suspense>
-        <GalleryDropTarget
-          galleryData={gallery}
-          apiRef={apiRef}
-          onFileSelected={handlePhotosAdded}
-        />
-      </Suspense>
-    }
   </>
 }
