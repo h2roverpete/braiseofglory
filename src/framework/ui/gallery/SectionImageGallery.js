@@ -21,7 +21,8 @@ export default function SectionImageGallery({sectionData}) {
   const [galleryPhotos, setGalleryPhotos] = useState(/** @type [PhotoData] */null);
 
   const apiRef = useRef(/** @type {DropFunctions} */ null);
-  const swiperRef = useRef(/** @type {SwiperRef} */ null);
+  const swiperRef = useRef(/** @type {Swiper} */ null);
+  const swiperElementRef = useRef(/** @type {Element} */ null);
 
   const canEdit = hasPermission?.(Resource.PAGE, Permission.EDIT);
 
@@ -74,7 +75,8 @@ export default function SectionImageGallery({sectionData}) {
       onDragEnter={apiRef.current?.onDragEnter}
     >
       {gallerySite && galleryPhotos && <Swiper
-        ref={swiperRef}
+        ref={swiperElementRef}
+        resizeObserver={true}
         key={galleryPhotos?.length || 0} /* triggers re-render when list length changes */
         className={'SectionImageGallerySwiper'}
         style={{
@@ -91,7 +93,6 @@ export default function SectionImageGallery({sectionData}) {
         effect="fade"
         fadeEffect={{
           crossFade: false,
-          slidesPerView: 1,
         }}
         virtual={{
           enabled: true,
@@ -99,15 +100,13 @@ export default function SectionImageGallery({sectionData}) {
           addSlidesAfter: 1,
         }}
         onSwiper={(s) => {
+          swiperRef.current = s;
           s.autoplay.stop();
-          setTimeout(() => {
-            swiperRef.current.swiper.autoplay.start();
-          }, 5000)
         }}
-        onAfterInit={(s) => {
+        onAfterInit={() => {
           // avoid initial layout weirdness and fade in smoothly
           setTimeout(() => {
-            swiperRef.current.animate(
+            swiperElementRef.current.animate(
               [
                 {opacity: 0}, // start
                 {opacity: 1}  // end
@@ -118,6 +117,11 @@ export default function SectionImageGallery({sectionData}) {
                 fill: 'forwards'   // keeps opacity at 1 when done
               }
             );
+            // start autoplay after showing first slide for 5 seconds
+            setTimeout(() => {
+              swiperRef.current.slideNext();
+              swiperRef.current.autoplay.start();
+            }, 5000)
           }, sectionData.SectionImage ? 5000 : 2000)
         }}
       >

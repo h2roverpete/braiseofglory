@@ -1,5 +1,5 @@
 import {useSiteContext} from "./Site";
-import {lazy, useRef, Suspense, useState} from "react";
+import {lazy, useRef, Suspense, useState, useMemo} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSectionImage.css';
 import SectionImageGallery from "../gallery/SectionImageGallery";
@@ -45,10 +45,6 @@ export default function PageSectionImage(
 
   const [fullscreenApi, setFullscreenApi] = useState(/** @type FullscreenApi */ null);
   const [portalHost, setPortalHost] = useState(/** @type HTMLDivElement */ null);
-
-  if (!pageSectionData.SectionImage) {
-    return <></>;
-  }
 
   /**
    * Get image display width.
@@ -114,6 +110,25 @@ export default function PageSectionImage(
     if (supportsHover) fullscreenButtonRef.current?.classList.remove('Visible');
   }
 
+  const fullscreenControls = useMemo(() => <>
+    {fullscreenApi && !pageSectionData?.HideFullscreen && <>
+      {fullscreenApi.isFullscreen ?
+        <BsFullscreenExit
+          role={'button'}
+          className={'FullscreenControl Visible'}
+          onClick={fullscreenApi?.exitFullscreen}
+        />
+        :
+        <BsFullscreen
+          ref={fullscreenButtonRef}
+          role={'button'}
+          className={`FullscreenControl${supportsHover ? '' : ' Visible'}`}
+          onClick={fullscreenApi?.requestFullscreen}
+        />
+      }
+    </>}
+  </>, [fullscreenApi, pageSectionData]);
+
   return (
     <>
       {pageSectionData.ImagePosition === 'parallax' ? (<Suspense>
@@ -153,22 +168,7 @@ export default function PageSectionImage(
               />
               <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
             </Suspense>)}
-            {fullscreenApi && !pageSectionData?.HideFullscreen && <>
-              {fullscreenApi.isFullscreen ?
-                <BsFullscreenExit
-                  role={'button'}
-                  className={'FullscreenControl Visible'}
-                  onClick={fullscreenApi?.exitFullscreen}
-                />
-                :
-                <BsFullscreen
-                  ref={fullscreenButtonRef}
-                  role={'button'}
-                  className={`FullscreenControl${supportsHover ? '' : ' Visible'}`}
-                  onClick={fullscreenApi?.requestFullscreen}
-                />
-              }
-            </>}
+            {fullscreenControls}
           </>, portalHost)}
         </Fullscreen>
       </Suspense>) : (<>
@@ -225,22 +225,7 @@ export default function PageSectionImage(
                     />
                     <PageSectionImageMenu pageSectionData={pageSectionData} buttonRef={editButtonRef}/>
                   </Suspense>)}
-                  {fullscreenApi && !pageSectionData?.HideFullscreen && <>
-                    {fullscreenApi.isFullscreen ?
-                      <BsFullscreenExit
-                        role={'button'}
-                        className={'FullscreenControl Visible'}
-                        onClick={fullscreenApi?.exitFullscreen}
-                      />
-                      :
-                      <BsFullscreen
-                        ref={fullscreenButtonRef}
-                        role={'button'}
-                        className={`FullscreenControl${supportsHover ? '' : ' Visible'}`}
-                        onClick={fullscreenApi?.requestFullscreen}
-                      />
-                    }
-                  </>}
+                  {fullscreenControls}
                 </>, portalHost)}
               </Fullscreen>
             )}
