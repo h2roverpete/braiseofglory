@@ -7,36 +7,6 @@ import CrudButtons from "../editor/CrudButtons";
 import GalleryModal from "./GalleryModal";
 import {usePageContext} from "../content/Page";
 
-const aspectRatios = [
-  {
-    value: '16/9',
-    label: '16x9 landscape',
-  },
-  {
-    value: '4/3',
-    label: '4x3 landscape',
-  },
-  {
-    value: '3/2',
-    label: '3x2 landscape',
-  },
-  {
-    value: '9/16',
-    label: '16x9 portrait',
-  },
-  {
-    value: '3/4',
-    label: '4x3 portrait',
-  },
-  {
-    value: '2/3',
-    label: '3x2 portrait',
-  },
-  {
-    value: '1/1',
-    label: 'square',
-  }
-]
 export default function SectionImageGalleryFields({sectionData, onCancel, onUpdate}) {
 
   // imports
@@ -66,7 +36,7 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
   }, [sectionData, formData]);
 
   function isDataValid() {
-    return formData.edits.GalleryID > 0 && formData.edits.ImageAspectRatio?.length
+    return formData.edits.GalleryID > 0
   }
 
   function handleUpdate() {
@@ -81,11 +51,12 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
     // user created a new gallery
     setGalleryList([...galleryList, data]);
     formData.onDataChanged({name: 'GalleryID', value: data.GalleryID});
+    setShowCreateGallery(false);
   }
 
   function handleDelete() {
     setDeleting(true);
-    PageSections.insertOrUpdatePageSection({...formData.edits, GalleryID: 0, ImageAspectRatio: ''}).then(result => {
+    PageSections.insertOrUpdatePageSection({...formData.edits, GalleryID: 0}).then(result => {
       onUpdate?.(result);
       setDeleting(false);
     }).catch(err => showErrorAlert(`Error removing gallery.`, err));
@@ -123,28 +94,6 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
         >
           New Gallery
         </Button>
-      </Col>
-    </Row>
-    <Row className="mt-2">
-      <Form.Label
-        className='required'
-        column={'sm'}
-        htmlFor={'ImageAspectRatio'}
-        sm={labelCols}
-      >Aspect Ratio
-      </Form.Label>
-      <Col sm={4}>
-        <Form.Select
-          id="ImageAspectRatio"
-          size="sm"
-          onChange={(e) => formData.onDataChanged({name: 'ImageAspectRatio', value: e.target.value})}
-          value={formData.edits.ImageAspectRatio}
-        >
-          <option value={''}>(select)</option>
-          {aspectRatios?.map((item) => (
-            <option key={item.value} value={item.value}>{item.label}</option>
-          ))}
-        </Form.Select>
       </Col>
     </Row>
     <CrudButtons

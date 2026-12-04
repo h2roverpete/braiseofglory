@@ -5,6 +5,7 @@ import {Col, Form, Modal, ModalBody, Row, Button} from "react-bootstrap";
 import {useFormData} from "../editor/FormEditor";
 import CrudButtons from "../editor/CrudButtons";
 import '../editor/Editor.css';
+import AspectRatioField from "../forms/AspectRatioField";
 
 /**
  * Manage gallery data.
@@ -105,6 +106,41 @@ export default function GalleryFields({data, defaultName, galleryId, siteId, onC
         />
       </Col>
     </Row>
+    <Row className="mt-2">
+      <Form.Label
+        column={'sm'}
+        htmlFor={'GalleryAspectRatio'}
+        sm={labelCols}
+      >Aspect Ratio
+      </Form.Label>
+      <Col sm={4}>
+        <AspectRatioField
+          id="GalleryAspectRatio"
+          size="sm"
+          onChange={(e) => formData.onDataChanged({name: 'GalleryAspectRatio', value: e.target.value})}
+          value={formData.edits.GalleryAspectRatio}
+        />
+      </Col>
+    </Row>
+    <Row className="mt-2">
+      <Form.Label
+        column={'sm'}
+        htmlFor={'GalleryObjectFit'}
+        sm={labelCols}
+      >Aspect Ratio
+      </Form.Label>
+      <Col sm={4}>
+        <Form.Select
+          id="GalleryObjectFit"
+          size="sm"
+          onChange={(e) => formData.onDataChanged({name: 'GalleryObjectFit', value: e.target.value})}
+          value={formData.edits.GalleryObjectFit}
+        >
+          <option value={'contain'}>Fit</option>
+          <option value={'cover'}>Fill</option>
+        </Form.Select>
+      </Col>
+    </Row>
     {!siteId && <Row className="mt-2">
       <Form.Label
         column={'sm'}
@@ -114,7 +150,7 @@ export default function GalleryFields({data, defaultName, galleryId, siteId, onC
       >
         Site
       </Form.Label>
-      <Col>
+      <Col sm={4}>
         <Form.Select
           size={'sm'}
           id={'SiteID'}

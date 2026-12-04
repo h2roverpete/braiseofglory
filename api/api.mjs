@@ -79,7 +79,6 @@ import axios from "axios";
  * @property {Boolean} ShowImage
  * @property {Boolean} DontMash
  * @property {Number} GalleryID
- * @property {String} ImageAspectRatio
  * @property {String} Created
  * @property {String} Modified
  *
@@ -250,6 +249,8 @@ import axios from "axios";
  * @property {string} GalleryName
  * @property {string} GalleryDescription
  * @property {string} GalleryLongDescription
+ * @property {string} GalleryAspectRatio
+ * @property {string} GalleryObjectFit
  * @property {string} GalleryDate
  * @property {boolean} RandomizeOrder
  * @property {string} Created

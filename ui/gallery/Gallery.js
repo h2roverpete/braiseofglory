@@ -1,5 +1,5 @@
 import {Swiper, SwiperSlide} from "swiper/react";
-import {Autoplay, EffectFade, Navigation, Virtual} from "swiper/modules";
+import {Autoplay, EffectFade, Navigation} from "swiper/modules";
 import React, {useRef, useState} from "react";
 import {BsChevronLeft, BsChevronRight, BsFullscreen, BsFullscreenExit, BsPause, BsPlay} from "react-icons/bs";
 import 'swiper/css';
@@ -7,7 +7,7 @@ import 'swiper/css/effect-fade';
 import Fullscreen from "../../util/Fullscreen";
 import {createPortal} from "react-dom";
 
-export default function Gallery({gallerySite, galleryPhotos, onPhotoChanged}) {
+export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoChanged}) {
 
   // states
   const [isPlaying, setPlaying] = useState(false);
@@ -61,20 +61,24 @@ export default function Gallery({gallerySite, galleryPhotos, onPhotoChanged}) {
           disabledClass: 'GalleryNavigationDisabled'
         }}
         className={`GallerySwiper${isPlaying && ' Autoplay'}`}
+        style={{
+          aspectRatio: gallery.GalleryAspectRatio || '1/1'
+        }}
         autoplay={{
           delay: 3000,
           loop: true,
         }}
         onSwiper={handleSwiper}
-        observer={true}
-        observeParents={true}
-        observeSlideChildren={true}
+        resizeObserver={true}
       >
-        {gallerySite && galleryPhotos?.map((photo, index) =>
+        {gallerySite && galleryPhotos?.map((photo) =>
           <SwiperSlide key={photo.PhotoID} className="GallerySlide">
             <img
               loading={'lazy'}
               className={'GalleryPhoto'}
+              style={{
+                objectFit: gallery.GalleryObjectFit || 'cover'
+              }}
               src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
               alt={photo.PhotoDescription}
             />

@@ -55,17 +55,19 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
     }
   }, [gallery, sectionData, galleryPhotos, setGalleryPhotos, Galleries, showErrorAlert]);
 
-  function handlePhotosAdded(photos) {
-    setGalleryPhotos([galleryPhotos, ...photos]);
+  if (galleryApiRef) {
+    galleryApiRef.current = {
+      addPhotos: (photos) => setGalleryPhotos([...galleryPhotos, ...photos])
+    }
   }
 
   return <>
     <div
       className={'SectionImageGallery'}
       style={{
-        aspectRatio: sectionData.ImageAspectRatio,
+        aspectRatio: gallery?.GalleryAspectRatio || '1/1',
         backgroundImage: gallerySite && sectionData && `url(${gallerySite.SiteRootUrl}/images/${sectionData.SectionImage})`,
-        backgroundSize: 'cover',
+        backgroundSize: gallery?.GalleryObjectFit || 'cover',
       }}
       onDragEnter={apiRef.current?.onDragEnter}
     >
@@ -75,7 +77,7 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
         key={galleryPhotos?.length || 0} /* triggers re-render when list length changes */
         className={'SectionImageGallerySwiper'}
         style={{
-          aspectRatio: sectionData.ImageAspectRatio,
+          aspectRatio: gallery.GalleryAspectRatio,
           opacity: 0 // initially hidden
         }}
         modules={[Autoplay, EffectFade]}
