@@ -229,7 +229,7 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
         e.stopPropagation()
       }}
     >
-      <Gallery gallerySite={gallerySite} galleryPhotos={galleryPhotos} onPhotoChanged={handlePhotoChanged}/>
+      <Gallery gallerySite={gallerySite} gallery={galleryConfig} galleryPhotos={galleryPhotos} onPhotoChanged={handlePhotoChanged}/>
       {canAddPhotos && (<>
         <FileDropTarget
           ref={fileDropRef}
@@ -278,6 +278,7 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
       <FormEditor>
         <GalleryFields
           data={galleryConfig}
+          siteId={galleryConfig.SiteID}
           onDelete={onDelete}
           onUpdate={handleUpdate}
         />

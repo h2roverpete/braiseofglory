@@ -43,10 +43,12 @@ export default function PageSectionImage(
   // refs
   const editButtonRef = useRef(null);
   const fullscreenButtonRef = useRef(/** @type Element */ null);
+  const swiperRef = useRef(null);
+  const galleryApiRef = useRef(null);
 
+  // states
   const [fullscreenApi, setFullscreenApi] = useState(/** @type FullscreenApi */ null);
   const [portalHost, setPortalHost] = useState(/** @type HTMLDivElement */ null);
-  const swiperRef = useRef(null);
 
   /**
    * Get image display width.
@@ -141,17 +143,13 @@ export default function PageSectionImage(
   </>, [fullscreenApi, pageSectionData, supportsHover]);
 
   function handleFileSelected(file) {
-    // handle single file drop
-    if (swiperRef.current) {
-      // drop to gallery
-    } else {
-      // drop to section image
-      onFileSelected?.(file);
-    }
+    // photo dropped to section image
+    onFileSelected?.(file);
   }
 
-  function handleFilesSelected(files) {
-    // multiple file drop is for gallery
+  function handlePhotosAdded(photos) {
+    // photos dropped to gallery
+    galleryApiRef.current?.addPhotos(photos);
   }
 
   const editControls = useMemo(() => <>
@@ -160,12 +158,12 @@ export default function PageSectionImage(
         <GalleryDropTarget
           apiRef={dropRef}
           galleryId={pageSectionData.GalleryID}
+          onPhotosAdded={handlePhotosAdded}
         />
         :
         <FileDropTarget
           ref={dropRef}
           onFileSelected={handleFileSelected}
-          onFilesSelected={handleFilesSelected}
           onError={(err) => {
             showErrorAlert(err);
             dropRef.current.setDropState(DropState.HIDDEN);
@@ -222,7 +220,10 @@ export default function PageSectionImage(
             onDragEnter={handleDragEnter}
           >
             {portalHost && createPortal(<>
-              <SectionImageGallery sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}/>
+              <SectionImageGallery
+                sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}
+                galleryApiRef={galleryApiRef}
+              />
               {editControls}
               {fullscreenControls}
             </>, portalHost)}
