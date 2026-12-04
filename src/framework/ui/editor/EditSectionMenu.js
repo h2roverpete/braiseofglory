@@ -238,7 +238,7 @@ export default function EditSectionMenu(
           <li className="dropdown-item" role={'button'}
               onClick={() => dropRef.current?.selectFile()}>{`${pageSectionData?.SectionImage?.length > 0 ? 'Replace' : 'Add'} Section Image`}</li>
           <li className="dropdown-item" role={'button'} onClick={() => setShowGalleryModal(true)}>
-            {pageSectionData?.GalleryID > 0 ? 'Edit Gallery' : 'Use Gallery for Image'}
+            {pageSectionData?.GalleryID > 0 ? 'Edit Linked Gallery' : 'Link Gallery to Image'}
           </li>
           <li className="dropdown-item" role={'button'}
               onClick={() => setShowGenerateImageModal(true)}>{`${pageSectionData?.SectionImage?.length > 0 ? 'Replace with' : 'Insert'} Generated Image`}</li>

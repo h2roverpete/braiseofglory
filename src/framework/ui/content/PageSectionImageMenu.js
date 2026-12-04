@@ -7,6 +7,7 @@ import {useTouchContext} from "../../util/TouchProvider";
 import React, {useState} from "react";
 import FormEditor from "../editor/FormEditor";
 import DescribeSectionImageModal from "../editor/DescribeSectionImageModal";
+import GalleryModal from "../gallery/GalleryModal";
 
 export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
 
@@ -17,6 +18,7 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
 
   // states
   const [showDescribeImageModal, setShowDescribeImageModal] = useState(false);
+  const [showGalleryModal, setShowGalleryModal] = useState(false);
 
   function setImageAlign(align) {
     pageSectionData.ImageAlign = align;
@@ -99,6 +101,16 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
     updatePageSection({...data});
   }
 
+  function handleGalleryUpdate(galleryData) {
+    // sync section image aspect ratio & fit with gallery settings
+    PageSections.insertOrUpdatePageSection({
+      ...pageSectionData,
+      ImageAspectRatio: galleryData.GalleryAspectRatio,
+      ImageObjectFit: galleryData.GalleryObjectFit
+    }).then(result => updatePageSection(result))
+      .catch(error => showErrorAlert(`Error updating gallery image.`, error));
+  }
+
   return (<>
       <div
         className="EditSectionImage Editor dropdown"
@@ -178,6 +190,11 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
               Hide Fullscreen Control
             </li>
           }
+          {pageSectionData.GalleryID &&
+            <li role={'button'} className="dropdown-item" onClick={() => setShowGalleryModal(true)}>
+              Edit Image Gallery
+            </li>
+          }
           <li role={'button'} className="dropdown-item" onClick={() => setShowDescribeImageModal(true)}>
             Describe Image
           </li>
@@ -194,6 +211,15 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
           data={pageSectionData}
         />
       </FormEditor>
+      {pageSectionData.GalleryID &&
+        <GalleryModal
+          show={showGalleryModal}
+          onHide={() => setShowGalleryModal(false)}
+          galleryId={pageSectionData.GalleryID}
+          onUpdate={handleGalleryUpdate}
+          siteId={siteData.SiteID}
+        />
+      }
     </>
   )
 }
