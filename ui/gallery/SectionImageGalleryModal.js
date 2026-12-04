@@ -5,7 +5,7 @@ import SectionImageGalleryFields from "./SectionImageGalleryFields";
 export default function SectionImageGalleryModal({show, onHide, sectionData, onUpdate}) {
   return <Modal show={show} onHide={onHide} className={'Editor'}>
     <ModalBody>
-      <h5>Section Image Gallery</h5>
+      <h5>Link Gallery to Image</h5>
       <FormEditor>
         <SectionImageGalleryFields
           sectionData={sectionData}

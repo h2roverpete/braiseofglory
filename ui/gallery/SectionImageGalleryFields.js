@@ -7,6 +7,15 @@ import CrudButtons from "../editor/CrudButtons";
 import GalleryModal from "./GalleryModal";
 import {usePageContext} from "../content/Page";
 
+/**
+ * Attach a gallery to a page section image.
+ *
+ * @param sectionData
+ * @param onCancel
+ * @param onUpdate
+ * @returns {JSX.Element}
+ * @constructor
+ */
 export default function SectionImageGalleryFields({sectionData, onCancel, onUpdate}) {
 
   // imports
@@ -41,7 +50,13 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
 
   function handleUpdate() {
     setUpdating(true);
-    PageSections.insertOrUpdatePageSection(formData.edits).then(result => {
+    const gallery = galleryList.find(gallery => gallery.GalleryID === formData.edits.GalleryID);
+    PageSections.insertOrUpdatePageSection({
+      ...formData.edits,
+      GalleryID: gallery.GalleryID,
+      ImageAspectRatio: gallery.ImageAspectRatio,
+      ImageObjectFit: gallery.ImageObjectFit,
+    }).then(result => {
       onUpdate?.(result);
       setUpdating(false);
     }).catch(err => showErrorAlert(`Error updating.`, err));
@@ -56,7 +71,12 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
 
   function handleDelete() {
     setDeleting(true);
-    PageSections.insertOrUpdatePageSection({...formData.edits, GalleryID: 0}).then(result => {
+    PageSections.insertOrUpdatePageSection({
+      ...formData.edits,
+      GalleryID: 0,
+      ImageObjectFit: '',
+      ImageAspectRatio: ''
+    }).then(result => {
       onUpdate?.(result);
       setDeleting(false);
     }).catch(err => showErrorAlert(`Error removing gallery.`, err));
@@ -104,7 +124,9 @@ export default function SectionImageGalleryFields({sectionData, onCancel, onUpda
       onCancel={onCancel}
       updating={updating}
       deleting={deleting}
-      deleteAction={'Remove'}
+      addAction={'Link'}
+      updateAction={'Update'}
+      deleteAction={'Unlink'}
     />
     <GalleryModal
       show={showCreateGallery}

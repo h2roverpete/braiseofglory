@@ -62,6 +62,8 @@ import axios from "axios";
  * @property {Boolean} SectionHidden
  * @property {Number} ImageWidth
  * @property {Number} ImageHeight
+ * @property {String} ImageAspectRatio
+ * @property {String} ImageObjectFit
  * @property {String} ImageURL
  * @property {String} ImageURLTarget
  * @property {Number} ColSpan

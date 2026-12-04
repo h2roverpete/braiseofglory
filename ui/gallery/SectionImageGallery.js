@@ -64,9 +64,6 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
   return <>
     <div
       className={'SectionImageGallery'}
-      style={{
-        '--aspect-ratio': gallery?.GalleryAspectRatio,
-      }}
       onDragEnter={apiRef.current?.onDragEnter}
     >
       {gallerySite && gallery && galleryPhotos && <Swiper
@@ -75,6 +72,7 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
         key={galleryPhotos?.length || 0} /* triggers re-render when list length changes */
         className={'SectionImageGallerySwiper'}
         style={{
+          '--aspect-ratio': gallery?.GalleryAspectRatio,
           backgroundImage: gallerySite && sectionData && `url(${gallerySite.SiteRootUrl}/images/${sectionData.SectionImage})`,
           backgroundSize: gallery?.GalleryObjectFit || 'cover',
         }}
@@ -98,7 +96,7 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
           // avoid initial layout weirdness and fade in smoothly
           setTimeout(() => {
             const element = document.querySelector('div.SectionImageGallerySwiper div.swiper-wrapper');
-            element.animate(
+            element?.animate(
               [
                 {opacity: 0}, // start
                 {opacity: 1}  // end

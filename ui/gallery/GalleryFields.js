@@ -57,7 +57,7 @@ export default function GalleryFields({data, defaultName, galleryId, siteId, onC
   })
 
   function isDataValid(data) {
-    return data.GalleryName?.length > 0 && data.SiteID
+    return data.GalleryName?.length > 0 && data.SiteID && data.GalleryAspectRatio?.length > 0 && data.GalleryObjectFit?.length > 0;
   }
 
   function handleUpdate(data) {
@@ -127,7 +127,7 @@ export default function GalleryFields({data, defaultName, galleryId, siteId, onC
         column={'sm'}
         htmlFor={'GalleryObjectFit'}
         sm={labelCols}
-      >Aspect Ratio
+      >Object Fit
       </Form.Label>
       <Col sm={4}>
         <Form.Select
@@ -136,6 +136,7 @@ export default function GalleryFields({data, defaultName, galleryId, siteId, onC
           onChange={(e) => formData.onDataChanged({name: 'GalleryObjectFit', value: e.target.value})}
           value={formData.edits.GalleryObjectFit}
         >
+          <option value={''}>(select)</option>
           <option value={'contain'}>Fit</option>
           <option value={'cover'}>Fill</option>
         </Form.Select>
