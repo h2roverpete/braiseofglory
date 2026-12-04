@@ -65,20 +65,18 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
     <div
       className={'SectionImageGallery'}
       style={{
-        aspectRatio: gallery?.GalleryAspectRatio || '1/1',
-        backgroundImage: gallerySite && sectionData && `url(${gallerySite.SiteRootUrl}/images/${sectionData.SectionImage})`,
-        backgroundSize: gallery?.GalleryObjectFit || 'cover',
+        '--aspect-ratio': gallery?.GalleryAspectRatio,
       }}
       onDragEnter={apiRef.current?.onDragEnter}
     >
-      {gallerySite && galleryPhotos && <Swiper
+      {gallerySite && gallery && galleryPhotos && <Swiper
         ref={swiperElementRef}
         resizeObserver={true}
         key={galleryPhotos?.length || 0} /* triggers re-render when list length changes */
         className={'SectionImageGallerySwiper'}
         style={{
-          aspectRatio: gallery.GalleryAspectRatio,
-          opacity: 0 // initially hidden
+          backgroundImage: gallerySite && sectionData && `url(${gallerySite.SiteRootUrl}/images/${sectionData.SectionImage})`,
+          backgroundSize: gallery?.GalleryObjectFit || 'cover',
         }}
         modules={[Autoplay, EffectFade]}
         speed={2000}
@@ -99,7 +97,8 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
         onAfterInit={() => {
           // avoid initial layout weirdness and fade in smoothly
           setTimeout(() => {
-            swiperElementRef.current.animate(
+            const element = document.querySelector('div.SectionImageGallerySwiper div.swiper-wrapper');
+            element.animate(
               [
                 {opacity: 0}, // start
                 {opacity: 1}  // end

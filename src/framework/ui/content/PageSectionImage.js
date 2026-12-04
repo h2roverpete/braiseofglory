@@ -1,9 +1,9 @@
 import {useSiteContext} from "./Site";
-import {lazy, useRef, Suspense, useState, useMemo, useCallback} from "react";
+import {lazy, useRef, Suspense, useState, useMemo} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSectionImage.css';
 import SectionImageGallery from "../gallery/SectionImageGallery";
-import Fullscreen, {fixSwiperLayout} from "../../util/Fullscreen";
+import Fullscreen from "../../util/Fullscreen";
 import {BsFullscreen, BsFullscreenExit} from "react-icons/bs";
 import {createPortal} from "react-dom";
 import {DropState} from "../editor/FileDropTarget";
