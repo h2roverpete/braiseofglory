@@ -5,6 +5,7 @@ import {useSiteContext} from "../content/Site";
 import {useRestApi} from "../../api/RestApi";
 import {BsStars} from "react-icons/bs";
 import CrudButtons from "./CrudButtons";
+import {usePageContext} from "../content/Page";
 
 export default function PageFields({data, pageId, siteId, onUpdate, onDelete, onCancel}) {
 
@@ -57,7 +58,6 @@ export default function PageFields({data, pageId, siteId, onUpdate, onDelete, on
     Pages.insertOrUpdatePage(formData.edits).then((result) => {
       setUpdating(false);
       formData.update(result)
-      Outline.updatePage(result);
       onUpdate?.(result);
     }).catch((error) => {
       setUpdating(false);
@@ -120,7 +120,23 @@ export default function PageFields({data, pageId, siteId, onUpdate, onDelete, on
 
   return (<Form>
     <Row>
-      <Col sm={4}>
+      <Col sm={3}>
+        <Form.Label
+          htmlFor={'PageTitle'}
+          column={'sm'}
+        >
+          Display Title
+        </Form.Label>
+        <Form.Control
+          size={'sm'}
+          id={'PageTitle'}
+          name={'PageTitle'}
+          value={formData.edits?.PageTitle || ''}
+          onChange={(e) => formData.onDataChanged({name: 'PageTitle', value: e.target.value})}
+        />
+      </Col>
+
+      <Col sm={3}>
         <Form.Label
           htmlFor={'NavTitle'}
           column={'sm'}
@@ -153,7 +169,8 @@ export default function PageFields({data, pageId, siteId, onUpdate, onDelete, on
           onChange={(e) => formData.onDataChanged({name: 'PageRoute', value: e.target.value})}
         />
       </Col>
-      <Col>
+
+      <Col sm={3}>
         <Form.Label
           column={'sm'}
           htmlFor={'PageMetaTitle'}
@@ -261,7 +278,8 @@ export default function PageFields({data, pageId, siteId, onUpdate, onDelete, on
       updating={updating}
       deleting={deleting}
     />
-    <Modal show={showDeleteConfirmation} onHide={() => setShowDeleteConfirmation(false)} style={{zIndex: 1199}} size={'sm'}>
+    <Modal show={showDeleteConfirmation} onHide={() => setShowDeleteConfirmation(false)} style={{zIndex: 1199}}
+           size={'sm'}>
       <Modal.Body className={'Editor'}>
         <h5>Delete Page</h5>
         <div>Are you sure you want to delete this page? This action can't be undone.</div>

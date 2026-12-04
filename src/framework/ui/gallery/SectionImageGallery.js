@@ -72,9 +72,10 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
         key={galleryPhotos?.length || 0} /* triggers re-render when list length changes */
         className={'SectionImageGallerySwiper'}
         style={{
-          '--aspect-ratio': gallery?.GalleryAspectRatio,
+          aspectRatio: sectionData.ImageAspectRatio,
+          width: `min(100cqw, calc(100cqh * ${eval(sectionData.ImageAspectRatio)}%))))`,
           backgroundImage: gallerySite && sectionData && `url(${gallerySite.SiteRootUrl}/images/${sectionData.SectionImage})`,
-          backgroundSize: gallery?.GalleryObjectFit || 'cover',
+          backgroundSize:  sectionData.ImageObjectFit || 'cover',
         }}
         modules={[Autoplay, EffectFade]}
         speed={2000}
@@ -112,7 +113,7 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
               swiperRef.current.slideNext();
               swiperRef.current.autoplay?.start();
             }, 5000)
-          }, sectionData.SectionImage ? 5000 : 2000)
+          }, sectionData.SectionImage ? 3000 : 1000)
         }}
       >
         {gallerySite && galleryPhotos?.map((photo) =>
@@ -120,6 +121,9 @@ export default function SectionImageGallery({sectionData, onSwiper, galleryApiRe
             <img
               loading={'lazy'}
               className={'SectionImageGalleryImage'}
+              style={{
+                objectFit: sectionData.ImageObjectFit,
+              }}
               src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
               alt={photo.PhotoDescription}
             />

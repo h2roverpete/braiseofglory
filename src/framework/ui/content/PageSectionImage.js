@@ -105,6 +105,13 @@ export default function PageSectionImage(
     imageStyle.boxShadow = 'none';
   }
 
+  if (pageSectionData.ImageAspectRatio?.length) {
+    // enforce aspect ratio and object fit
+    imageDivStyle.aspectRatio = pageSectionData.ImageAspectRatio;
+    imageDivStyle.width = `min(100cqw, calc(100cqh * ${eval(pageSectionData.ImageAspectRatio)}%))))`;
+    imageStyle.objectFit = pageSectionData.ImageObjectFit;
+  }
+
   function handleMouseOver() {
     if (canEdit && supportsHover && editButtonRef?.current) editButtonRef.current.hidden = false;
     if (supportsHover) fullscreenButtonRef.current?.classList.add('Visible');
@@ -175,6 +182,16 @@ export default function PageSectionImage(
     </>}
   </>, [canEdit, pageSectionData, dropRef, onFileSelected, onFilesSelected, showErrorAlert]);
 
+  const sectionImage = useMemo(() =>
+    <>{siteData && pageSectionData && <img
+      className={imageClassName}
+      style={imageStyle}
+      src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
+      alt={pageSectionData.SectionImageDescription}
+      data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
+      ref={imageRef}
+    />}</>, [imageStyle, imageClassName, siteData, pageSectionData, imageRef]);
+
   return (
     <>
       {pageSectionData.ImagePosition === 'parallax' ? (<Suspense>
@@ -223,6 +240,7 @@ export default function PageSectionImage(
               <SectionImageGallery
                 sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}
                 galleryApiRef={galleryApiRef}
+                sectionImage={sectionImage}
               />
               {editControls}
               {fullscreenControls}
@@ -241,14 +259,7 @@ export default function PageSectionImage(
                 onDragEnter={handleDragEnter}
               >
                 {portalHost && createPortal(<>
-                  <img
-                    className={imageClassName}
-                    style={imageStyle}
-                    src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
-                    alt={pageSectionData.SectionImageDescription}
-                    data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
-                    ref={imageRef}
-                  />
+                  {sectionImage}
                   {editControls}
                   {fullscreenControls}
                 </>, portalHost)}

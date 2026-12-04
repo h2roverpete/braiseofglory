@@ -35,9 +35,9 @@ export default function PageTitle({text, alwaysShow}) {
   useEffect(() => {
     if (text) {
       setTitleText(text);
-    } else if (pageData?.PageTitle) {
+    } else if (pageData) {
       setTitleText(pageData.PageTitle);
-    } else if (currentPage?.PageTitle) {
+    } else if (currentPage) {
       setTitleText(currentPage.PageTitle);
     } else {
       setTitleText(null);

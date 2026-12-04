@@ -5,6 +5,7 @@ import FormEditor from "./FormEditor";
 import {useTouchContext} from "../../util/TouchProvider";
 import EditorPanel from "./EditorPanel";
 import {useSiteContext} from "../content/Site";
+import {usePageContext} from "../content/Page";
 
 /**
  * Edit page metadata fields.
@@ -13,19 +14,24 @@ import {useSiteContext} from "../content/Site";
  */
 export default function PageConfigPanel() {
 
-  const {currentPage} = useSiteContext();
+  // imports
+  const {currentPage, Outline} = useSiteContext();
+  const {setPageData} = usePageContext();
   const navigate = useNavigate();
   const buttonRef = useRef(null);
   const {supportsHover} = useTouchContext();
 
+  // refs
   const panelRef = useRef(null);
 
   function collapsePanel() {
     buttonRef.current?.click();
   }
 
-  function handleUpdate() {
+  function handleUpdate(data) {
     collapsePanel();
+    setPageData({...data});
+    Outline.updatePage({...data});
   }
 
   function handleDelete() {

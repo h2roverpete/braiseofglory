@@ -7,10 +7,9 @@ div.SectionImageGallery {
 }
 
 div.SectionImageGallerySwiper {
-  --aspect-ratio: 4/3; /* overridden by javascript */
   display: flex;
-  width: min(100cqw, calc(100cqh * (var(--aspect-ratio))));
-  aspect-ratio: var(--aspect-ratio);
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
 div.SectionImageGallerySwiper div.swiper-wrapper {
@@ -20,7 +19,6 @@ div.SectionImageGallerySwiper div.swiper-wrapper {
 img.SectionImageGalleryImage {
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
 /* Prevent Flash of Unstyled Content (FOUC) before Swiper hydrates */
