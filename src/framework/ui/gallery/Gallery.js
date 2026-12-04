@@ -60,9 +60,9 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
           nextEl: '.GalleryArrowRight',
           disabledClass: 'GalleryNavigationDisabled'
         }}
-        className={`GallerySwiper${isPlaying && ' Autoplay'}`}
+        className={`GallerySwiper${isPlaying ? ' Autoplay' : ''}`}
         style={{
-          aspectRatio: gallery.GalleryAspectRatio || '1/1'
+          '--aspect-ratio': gallery.GalleryAspectRatio || '1/1',
         }}
         autoplay={{
           delay: 3000,
