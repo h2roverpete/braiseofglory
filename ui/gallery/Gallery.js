@@ -42,7 +42,7 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
   return <Fullscreen
     onApi={setFullscreenApi}
     onPortalHost={setPortalHost}
-    className={`GalleryFrame`}
+    className={`GalleryFrame Gallery${gallery?.GalleryID}`}
   >
     {portalHost && createPortal(<>
       <Swiper
@@ -56,8 +56,8 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
         onSlideChange={handleSlideChange}
         slidesPerView={1}
         navigation={{
-          prevEl: '.GalleryArrowLeft',
-          nextEl: '.GalleryArrowRight',
+          prevEl: `.Gallery${gallery?.GalleryID}.GalleryArrowLeft`,
+          nextEl: `.Gallery${gallery?.GalleryID}.GalleryArrowRight`,
           disabledClass: 'GalleryNavigationDisabled'
         }}
         className={`GallerySwiper`}
@@ -87,11 +87,11 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
       </Swiper>
       <BsChevronLeft
         role={'button'}
-        className={`GalleryNavigationControl GalleryArrowLeft${isPlaying ? ' Autoplay' : ''}`}
+        className={`Gallery${gallery?.GalleryID} GalleryNavigationControl GalleryArrowLeft${isPlaying ? ' Autoplay' : ''}`}
       />
       <BsChevronRight
         role={'button'}
-        className={`GalleryNavigationControl GalleryArrowRight${isPlaying ? ' Autoplay' : ''}`}
+        className={`Gallery${gallery?.GalleryID} GalleryNavigationControl GalleryArrowRight${isPlaying ? ' Autoplay' : ''}`}
       />
       {swiperRef.current?.autoplay.running ?
         <BsPause
