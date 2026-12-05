@@ -77,7 +77,7 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
               loading={'lazy'}
               className={'GalleryPhoto'}
               style={{
-                objectFit: gallery.GalleryObjectFit || 'cover'
+                objectFit: gallery.GalleryObjectFit || 'contain'
               }}
               src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
               alt={photo.PhotoDescription}
