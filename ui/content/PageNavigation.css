@@ -6,6 +6,8 @@
   margin-bottom: 0;
   position: absolute;
   bottom: 0;
+  left: 0;
+  right: 0;
   background: linear-gradient(to bottom, #00000000, var(--page-background-color) 40%);
   z-index: 100;
   display: flex;
@@ -50,9 +52,5 @@
 @media (max-width: 575px) {
   div.PageNavigation .nav-text {
     visibility: hidden;
-  }
-  div.PageNavigation {
-    padding: 30px 5px 5px 5px;
-    font-size: 11pt;
   }
 }

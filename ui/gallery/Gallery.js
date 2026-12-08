@@ -61,9 +61,6 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
           disabledClass: 'GalleryNavigationDisabled'
         }}
         className={`GallerySwiper`}
-        style={{
-          '--aspect-ratio': gallery?.GalleryAspectRatio || '1/1',
-        }}
         autoplay={{
           delay: 3000,
           loop: true,
