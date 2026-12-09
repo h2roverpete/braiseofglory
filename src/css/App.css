@@ -117,12 +117,23 @@
   color: rgb(255, 207, 176) !important;
 }
 
-/* Form controls */
-.form-control {
+/* user input controls */
+.UserInput .form-control,
+.UserInput .form-select {
   background: var(--bs-body-bg) !important;
   border: var(--bs-border-color) 1px solid !important;
   color: var(--bs-body-color) !important;
 }
+
+/* ugly css hack to make dropdown arrow white */
+.UserInput select.form-select {
+  --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-image: var(--bs-form-select-bg-img) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 16px 12px !important;
+}
+
 
 /* bootstrap sm width */
 @media (max-width: 576px) {
