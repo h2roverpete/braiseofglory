@@ -64,6 +64,14 @@ export default function PageSectionImage(
     }
   }
 
+  function getAspectRatio() {
+    if (pageSectionData?.ImageWidth > 0 && pageSectionData?.ImageHeight > 0) {
+      return `${pageSectionData?.ImageWidth} / ${pageSectionData?.ImageHeight}`;
+    } else {
+      return 'auto';
+    }
+  }
+
   // build style and class name for image and enclosing <div> element
   const imageDivStyle = {position: 'relative'};
   let imageDivClassName = 'SectionImageFrame';
@@ -107,6 +115,9 @@ export default function PageSectionImage(
         break;
     }
   }
+
+  // set aspect ratio to reserve space for the image
+  imageDivStyle.aspectRatio = getAspectRatio();
 
   if (pageSectionData.HideImageFrame) {
     // hide frame for this instance of the image

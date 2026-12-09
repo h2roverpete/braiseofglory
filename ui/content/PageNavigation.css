@@ -53,4 +53,9 @@
   div.PageNavigation .nav-text {
     visibility: hidden;
   }
+  .PageNavigation {
+    /* match page content css */
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }
