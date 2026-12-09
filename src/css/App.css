@@ -12,6 +12,31 @@
   --page-background-color: var(--bs-body-bg); /* page content background */
 }
 
+.UserInput div.react-tel-input ul.country-list.dropdown {
+  border: 1px solid white !important;
+}
+
+.UserInput div.react-tel-input div.selected-flag {
+  background-color: transparent !important;
+}
+
+.UserInput div.selected-flag div.arrow {
+  border-top-color: white;
+}
+.UserInput div.selected-flag div.arrow.up {
+  border-bottom-color: white;
+}
+
+.UserInput div.react-tel-input input.form-control.phone {
+  min-height:40px;
+  border-radius: 0;
+}
+
+.UserInput div.react-tel-input li.country:hover,
+.UserInput div.react-tel-input li.country.highlight {
+  background-color: #fff2 !important;
+}
+
 /* hover on content links */
 .PageSection a:hover {
   color: rgb(255, 207, 176) !important;
