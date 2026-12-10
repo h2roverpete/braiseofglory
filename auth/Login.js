@@ -82,7 +82,7 @@ export default function Login() {
         // process login response
         <p>Processing login...</p>
       ) : <>
-        <div className="Login container-fluid">
+        <div className="Login container-fluid UserInput">
           <form
             method="POST"
             action={`${process.env.REACT_APP_BACKEND_HOST}/oauth/login`}
