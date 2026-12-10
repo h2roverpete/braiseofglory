@@ -10,11 +10,11 @@ const UserProfilePanel = lazy(() => import("./UserProfilePanel"));
  * @returns {JSX.Element}
  * @constructor
  */
-export default function SmsAdminPage() {
+export default function UserProfilePage() {
 
   const {isAuthenticated} = useAuth();
 
-  return <>{isAuthenticated ? <div className={'PageSection'}>
+  return <>{isAuthenticated ? <div className={'PageSection UserInput'}>
       <Suspense><UserProfilePanel/></Suspense>
     </div>
     :

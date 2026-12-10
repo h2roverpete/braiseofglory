@@ -1,6 +1,6 @@
 import {Swiper, SwiperSlide} from "swiper/react";
 import {Autoplay, EffectFade, Navigation} from "swiper/modules";
-import React, {useRef, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {BsChevronLeft, BsChevronRight, BsFullscreen, BsFullscreenExit, BsPause, BsPlay} from "react-icons/bs";
 import 'swiper/css';
 import 'swiper/css/effect-fade';
@@ -16,6 +16,7 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
 
   // refs
   const swiperRef = useRef(null);
+  const galleryFrameRef = useRef(null);
 
   function handleSwiper(s) {
     // initial callback to set swiper
@@ -39,10 +40,18 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
     }
   }
 
-  return <Fullscreen
+  useEffect(() => {
+    if (galleryFrameRef.current && gallery?.GalleryAspectRatio) {
+      const element = document.querySelector(`.GalleryFrame.Gallery${gallery.GalleryID}`);
+      element.style.setProperty('aspect-ratio', gallery.GalleryAspectRatio);
+    }
+  }, [galleryFrameRef, gallery]);
+
+  return <>{gallery && <Fullscreen
     onApi={setFullscreenApi}
     onPortalHost={setPortalHost}
-    className={`GalleryFrame Gallery${gallery?.GalleryID}`}
+    className={`GalleryFrame Gallery${gallery.GalleryID}`}
+    ref={galleryFrameRef}
   >
     {portalHost && createPortal(<>
       <Swiper
@@ -56,14 +65,11 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
         onSlideChange={handleSlideChange}
         slidesPerView={1}
         navigation={{
-          prevEl: `.Gallery${gallery?.GalleryID}.GalleryArrowLeft`,
-          nextEl: `.Gallery${gallery?.GalleryID}.GalleryArrowRight`,
+          prevEl: `.Gallery${gallery.GalleryID}.GalleryArrowLeft`,
+          nextEl: `.Gallery${gallery.GalleryID}.GalleryArrowRight`,
           disabledClass: 'GalleryNavigationDisabled'
         }}
         className={`GallerySwiper`}
-        style={{
-          '--aspect-ratio': gallery?.GalleryAspectRatio || '1/1',
-        }}
         autoplay={{
           delay: 3000,
           loop: true,
@@ -87,11 +93,11 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
       </Swiper>
       <BsChevronLeft
         role={'button'}
-        className={`Gallery${gallery?.GalleryID} GalleryNavigationControl GalleryArrowLeft${isPlaying ? ' Autoplay' : ''}`}
+        className={`Gallery${gallery.GalleryID} GalleryNavigationControl GalleryArrowLeft${isPlaying ? ' Autoplay' : ''}`}
       />
       <BsChevronRight
         role={'button'}
-        className={`Gallery${gallery?.GalleryID} GalleryNavigationControl GalleryArrowRight${isPlaying ? ' Autoplay' : ''}`}
+        className={`Gallery${gallery.GalleryID} GalleryNavigationControl GalleryArrowRight${isPlaying ? ' Autoplay' : ''}`}
       />
       {swiperRef.current?.autoplay.running ?
         <BsPause
@@ -122,5 +128,5 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
         }
       </>}
     </>, portalHost)}
-  </Fullscreen>
+  </Fullscreen>}</>
 }
