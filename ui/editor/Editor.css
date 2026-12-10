@@ -25,6 +25,15 @@
   border-color: var(--bs-border-color);
 }
 
+/* tab panels */
+.Editor div.tab-pane {
+  background-color: var(--bs-body-bg);
+}
+
+.Editor button.nav-link {
+  background-color: var(--bs-secondary-bg);
+}
+
 /* Phone number fields in editor */
 .Editor div.flag-dropdown,
 .Editor input.form-control.phone {
