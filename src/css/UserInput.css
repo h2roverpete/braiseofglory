@@ -1,0 +1,57 @@
+/* form control input styling */
+
+.UserInput {
+  --input-color: var(--bs-body-color); /* text color */
+  --input-background-color: var(--bs-body-bg); /* input field background */
+  --input-dropdown-color: var(--bs-body-bg); /* dropdown for phone country */
+  --input-highlight-color: var(--bs-secondary); /* dropdown highlight */
+  --input-border-color: var(--bs-border-color); /* input and dropdown borders */
+  --input-font-family: var(--bs-body-font-family) /* input font */
+}
+
+.UserInput div.react-tel-input ul.country-list.dropdown {
+  background-color: var(--input-dropdown-color) !important;
+  border-color: var(--input-border-color) !important;
+}
+
+.UserInput div.react-tel-input div.arrow.up {
+  border-bottom-color: var(--input-color) !important;
+}
+
+.UserInput div.react-tel-input div.arrow {
+  border-top-color: var(--input-color) !important;
+}
+
+.UserInput div.react-tel-input div.selected-flag {
+  background-color: transparent !important;
+  border-width: 0 1px 0 0 !important;
+}
+
+.UserInput div.react-tel-input input.form-control.phone {
+  min-height: 45px;
+  font-size: var(--bs-body-font-size) !important;
+}
+
+.UserInput div.react-tel-input li.country:hover,
+.UserInput div.react-tel-input li.country.highlight {
+  background-color: var(--input-highlight-color) !important;
+}
+
+.UserInput button {
+  font-size: var(--bs-body-font-size) !important;
+}
+
+.UserInput .form-check-input,
+.UserInput div.react-tel-input div.flag-dropdown,
+.UserInput div.react-tel-input input.form-control.phone,
+.UserInput select,
+.UserInput textarea.form-control,
+.UserInput textarea.form-control:focus,
+.UserInput input.form-control.phone,
+.UserInput input.form-control:focus,
+.UserInput input.form-control {
+  font-family: var(--input-font-family), sans-serif !important;
+  background-color: var(--input-background-color) !important;
+  border-color: var(--input-border-color) !important;
+  color: var(--input-color) !important;
+}
