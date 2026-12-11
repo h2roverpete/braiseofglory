@@ -65,8 +65,8 @@ export default function PageSectionImage(
   }
 
   function getAspectRatio() {
-    if (pageSectionData?.ImageWidth > 0 && pageSectionData?.ImageHeight > 0) {
-      return `${pageSectionData?.ImageWidth} / ${pageSectionData?.ImageHeight}`;
+    if (pageSectionData?.ImagePixelWidth > 0 && pageSectionData?.ImagePixelHeight > 0) {
+      return `${pageSectionData?.ImagePixelWidth} / ${pageSectionData?.ImagePixelHeight}`;
     } else {
       return 'auto';
     }
@@ -116,7 +116,7 @@ export default function PageSectionImage(
     }
   }
 
-  // set aspect ratio to reserve space for the image
+  // set the aspect ratio to reserve space for the image
   imageDivStyle.aspectRatio = getAspectRatio();
 
   if (pageSectionData.HideImageFrame) {
