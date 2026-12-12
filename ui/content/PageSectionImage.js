@@ -65,9 +65,14 @@ export default function PageSectionImage(
   }
 
   function getAspectRatio() {
-    if (pageSectionData?.ImagePixelWidth > 0 && pageSectionData?.ImagePixelHeight > 0) {
+    if (pageSectionData?.ImageAspectRatio) {
+      // force aspect ratio
+      return pageSectionData?.ImageAspectRatio;
+    } else if (pageSectionData?.ImagePixelWidth > 0 && pageSectionData?.ImagePixelHeight > 0) {
+      // aspect ratio from image size
       return `${pageSectionData?.ImagePixelWidth} / ${pageSectionData?.ImagePixelHeight}`;
     } else {
+      // auto aspect ratio
       return 'auto';
     }
   }
