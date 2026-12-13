@@ -8,8 +8,8 @@ import {Permission, Resource} from "framework/auth/Permissions";
 import '../css/EditableRow.css';
 import {useSiteContext} from "../content/Site";
 import GuestBookConfigModal from "./GuestBookConfigModal";
-import GuestManagement from "./GuestManagement";
 import {usePageContext} from "../content/Page";
+import GuestBookAdminPanel from "./GuestBookAdminPanel";
 
 export default function GuestBookList({siteId, pageId}) {
 
@@ -115,7 +115,7 @@ export default function GuestBookList({siteId, pageId}) {
             onClick={() => setView(null)}
           />
           <h5>{view.GuestBookName}</h5>
-          <GuestManagement
+          <GuestBookAdminPanel
             data={view}
           />
         </div>
