@@ -272,6 +272,7 @@ div.SiteEditor {
 /* no margin for page editor */
 .PageConfigPanel .EditorPanel {
   margin: 0;
+  min-height: 20px;
 }
 
 /* Body of site editor */
@@ -291,6 +292,10 @@ div.SiteEditor {
 /* Outline editor inside site editor */
 .Editor.OutlinePanel {
   padding: 25px 10px 10px 15px;
+}
+
+.SiteConfigPanel .EditorPanel {
+  min-height: 20px;
 }
 
 /* Site properties slide up panel within site editor */

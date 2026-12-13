@@ -22,6 +22,6 @@ div.PageLoading {
 /* bootstrap xs width */
 @media (max-width: 575px) {
   div.PageContent {
-    padding: 10px 10px 60px 10px; /* small screen margin */
+    padding: 10px 10px 80px 10px; /* small screen margin */
   }
 }

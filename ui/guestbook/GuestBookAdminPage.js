@@ -6,7 +6,7 @@ import {useAuth} from "../../auth/AuthProvider";
 import RestrictedContent from "../../auth/RestrictedContent";
 import {usePageContext} from "../content/Page";
 
-const GuestManagement = lazy(() => import("./GuestManagement"));
+const GuestBookAdminPanel = lazy(() => import("./GuestBookAdminPanel"));
 const GuestBookList = lazy(() => import("./GuestBookList"));
 
 export default function GuestBookAdminPage() {
@@ -32,7 +32,7 @@ export default function GuestBookAdminPage() {
   return <>{canView ?
     <div className={'PageSection Editor'}>
       {guestBookId ?
-        <Suspense><GuestManagement guestBookId={guestBookId}/></Suspense>
+        <Suspense><GuestBookAdminPanel guestBookId={guestBookId}/></Suspense>
         :
         <Suspense><GuestBookList siteId={siteData?.SiteID}/></Suspense>
       }
