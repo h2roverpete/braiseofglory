@@ -1,9 +1,9 @@
 /* All editor elements */
 .Editor {
-  color: black;
   font-size: 10pt;
   font-weight: normal;
   font-family: Arial, Helvetica, sans-serif;
+  color: var(--bs-body-color);
 }
 
 /** Keep modal dialogs on top */
@@ -17,9 +17,34 @@
 .Editor div.form-control-sm label,
 .Editor input.form-control-sm,
 .Editor select.form-select-sm,
-.Editor textarea.form-control-sm,
+.Editor textarea.form-control-sm{
+  font-size: 10pt;
+  line-height: 1.2em;
+  font-family: Arial, Helvetica, sans-serif;
+  border-color: var(--bs-border-color);
+}
+
+/* tab panels */
+.Editor div.tab-pane {
+  background-color: var(--bs-body-bg);
+}
+
+/* Phone number fields in editor */
+.Editor div.flag-dropdown,
+.Editor input.form-control.phone {
+  height: 30px;
+  font-size: 10pt;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/** Editor panel standard buttons */
 .Editor .btn-sm {
   font-size: 10pt;
+  line-height: 1.2em;
+}
+
+.Editor .btn {
+  font-size: 11pt;
   line-height: 1.2em;
 }
 
@@ -43,21 +68,38 @@
 
 /** Container for editor panels */
 .EditorPanel {
-  margin-top: 5px;
-  margin-bottom: 5px;
+  margin: 5px 0 5px 0;
+  width: 100%;
 }
 
 /* Editor panel body */
 .EditorPanel.Body {
-  background-color: #e0e0e0;
-  border: 1px solid #00000040;
-  padding: 15px 10px 10px 10px;
+  background-color: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  padding: 20px 10px 10px 10px;
 }
 
-/* Editor panel toggle button */
+/* Optional dropdown menu in editor top area */
+div.EditorPanelMenu {
+  position: absolute;
+  top:19px;
+  right:40px;
+  cursor:pointer;
+  font-size: 14pt;
+}
+
+/* Close box for editor panels */
+.EditorPanelCloseBox {
+  position: absolute;
+  top:20px;
+  right:12px;
+  cursor:pointer;
+  font-size: 14pt;
+}
+
+/* Editor panel toggle arrow button */
 button.EditorToggle.btn.expanded,
 button.EditorToggle.btn {
-  color: black;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -65,9 +107,8 @@ button.EditorToggle.btn {
 
 /* Headings in editor panels */
 .Editor h5 {
-  font-size: 13pt;
+  font-size: 1.25rem !important;
 }
-
 
 /* edit, commit and cancel buttons for editable fields */
 div.EditButtons {
@@ -84,10 +125,28 @@ button.EditButton {
   padding: 0;
   font-size: 10pt;
 }
+button.EditButton:hover,
+button.EditButton:active,
+button.EditButton:focus
+{
+}
+
+div.Gallery {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100px;
+}
+
+div.MoveExtra.Editor.dropdown {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
 
 .EditGalleryPhoto.Editor.dropdown {
   position: absolute;
-  top: -5px;
+  top: 2px;
   right: 2px;
 }
 
@@ -100,37 +159,34 @@ div.AlignButtons {
 
 /* Editor drop down menus */
 div.dropdown-menu.Editor {
-  background-color: white;
   padding: 10px 0;
   cursor: pointer;
   line-height: 200%;
 }
 
+.Editor .dropdown-menu {
+  border-color: var(--bs-border-color);
+}
+.Editor a.dropdown-item {
+  text-decoration: none;
+}
+
+
 /* Editor drop down menu items */
 .Editor .dropdown-item {
   font-size: 12pt;
-  color: black;
 }
 
 /* Editor drop down menu item hover */
 .Editor .dropdown-item:hover {
-  background-color: lightgray;
 }
 
 /* Button for add page dropdown, needs margin for hover */
 button.AddPageButton {
-  margin: 10px 0 10px 0;
-}
-
-/* Dropdown menu position next to NavBar to add page or page section */
-.navbar-collapse div.AddPageMenu {
   position: absolute;
   right: -30px;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  z-index: 100;
 }
 
 /* Dropdown position in non-expanded state, sm breakpoint */
@@ -147,6 +203,9 @@ button.AddPageButton {
   }
 }
 
+div.Editor.dropdown {
+  line-height:100%;
+}
 
 /* Position dropdown menu for editing section contents */
 div.EditSectionMenu {
@@ -162,7 +221,7 @@ div.EditSectionButton {
 div.EditSectionImage.Editor.dropdown {
   position: absolute;
   bottom: -5px;
-  right: 2px;
+  left: 2px;
   margin:10px 2px 10px 0;
 }
 
@@ -173,12 +232,11 @@ div.Editor.EmptyElement {
   display: flex;
   justify-content: center;
   align-items: center;
-  color: gray;
-  font-size: 12pt;
-  position: absolute;
-  top: 0;
-  left: 0;
-  border: 1px dotted gray;
+  border: 1px solid var(--bs-border-color);
+  font-size: 0.9rem;
+  padding: 0;
+  line-height: 150%;
+  min-height: 30px;
 }
 
 /* Drop file UI */
@@ -190,10 +248,11 @@ div.Editor.EmptyElement {
   height: 100%;
   align-content: center;
   justify-content: center;
-  background-color: #ffffff88;
+  background-color: rgb(from var(--bs-light) r g b / 75%);
   text-align: center;
   font-size: 14pt;
   overflow: hidden;
+  color: var(--bs-dark);
 }
 
 div.SiteEditor {
@@ -207,25 +266,27 @@ div.SiteEditor {
 /* no margin for site editor */
 .SiteConfigPanel .EditorPanel {
   margin: 0;
+  max-width: 200px;
 }
 
 /* no margin for page editor */
 .PageConfigPanel .EditorPanel {
   margin: 0;
+  min-height: 20px;
 }
 
 /* Body of site editor */
 .SiteConfigPanel .EditorPanel.Body {
   padding: 0;
   border: none;
-  border-right: 1px solid #00000040;
+  border-right: 1px solid var(--bs-border-color);
 }
 
 /* Body of page editor */
 .PageConfigPanel .EditorPanel.Body {
   padding: 20px 10px 10px 15px;
   border: none;
-  border-bottom: 1px solid #00000040;
+  border-bottom: 1px solid var(--bs-border-color);
 }
 
 /* Outline editor inside site editor */
@@ -233,11 +294,17 @@ div.SiteEditor {
   padding: 25px 10px 10px 15px;
 }
 
+.SiteConfigPanel .EditorPanel {
+  min-height: 20px;
+}
+
 /* Site properties slide up panel within site editor */
 .SiteConfigPanel .EditorPanel.Body .EditorPanel.Body {
   padding: 20px 10px 10px 15px;
   border: none;
-  border-top: 1px solid #00000040;
+  border-top: 1px solid var(--bs-border-color);
+  border-right: 1px solid var(--bs-border-color);
+  max-width: 200px;
 }
 
 /* Page editor toggle arrow collapsed */

@@ -1,4 +1,4 @@
-import {createContext, useCallback, useContext, useState} from "react";
+import {createContext, useCallback, useContext, useEffect, useMemo, useState} from "react";
 import './Editor.css';
 
 const FormEditContext = createContext(null);
@@ -29,12 +29,20 @@ const FormEditContext = createContext(null);
  * @property {function(string)} isTouched
  * @property {function()} isDataChanged
  * @property {function()} revert
+ * @property {function()} reset
  * @property {function(T)} update
  * @property {DataCallback} onDataChanged
  * @property {T} edits
  */
 
-export default function FormEditor({children}) {
+/**
+ *
+ * @param {function(FormDataAPI)} [apiRef]
+ * @param children
+ * @returns {JSX.Element}
+ * @constructor
+ */
+export default function FormEditor({apiRef, children}) {
 
   const [originalData, setOriginalData] = useState(null);
   const [edits, setEdits] = useState({});
@@ -44,42 +52,25 @@ export default function FormEditor({children}) {
    * Receive changes to form data.
    * @type DataCallback
    */
-  function onDataChanged({name, value, changes}) {
+  const onDataChanged = useCallback(({name, value, changes}) => {
+    const editsCopy = {...edits};
+    const touchedCopy = [...touched];
     if (changes && Array.isArray(changes)) {
       for (const change of changes) {
-        onDataChanged(change);
+        editsCopy[change.name] = change.value;
+        touchedCopy.push(change.name);
       }
     } else if (name && edits[name] !== value) {
-      console.debug(`Form data changed: {name:${name} value: ${value}}.`);
       if ((value === undefined || value === null) && edits[name]) {
-        const copy = {...edits};
-        delete copy[name];
-        setEdits(copy);
+        delete editsCopy[name];
       } else {
-        setEdits({
-          ...edits,
-          [name]: value
-        });
+        editsCopy[name] = value;
       }
-      setTouched([
-        ...touched,
-        name
-      ]);
-      console.debug(`Form edits: ${JSON.stringify(edits)}`);
+      touchedCopy.push(name);
     }
-  }
-
-  /**
-   * Set initial form data. Can only be called once per use of <FormEditor>
-   * @template T
-   * @type {function(T): void}
-   */
-  function setData(data) {
-    if (data && !originalData) {
-      // protect from null data & multiple initialization
-      update(data);
-    }
-  }
+    setEdits(editsCopy);
+    setTouched(touchedCopy);
+  }, [edits, touched]);
 
   /**
    * Update the original form data and clear edits, i.e. after a DynamoDB update.
@@ -87,10 +78,24 @@ export default function FormEditor({children}) {
    * @type {function(T): void}
    */
   const update = useCallback((data) => {
-    setEdits(data);
-    setOriginalData(data);
+    setEdits({...data});
+    setOriginalData({...data});
     setTouched([]);
   }, [setEdits, setOriginalData, setTouched]);
+
+  /**
+   * Set initial form data. Can only be called once per use of <FormEditor>
+   * @template T
+   * @type {function(T): void}
+   */
+  const setData = useCallback((data) => {
+    if (data && !originalData) {
+      // protect from null data & multiple initialization
+      update(data);
+    }
+  },[originalData, update]);
+
+
 
   /**
    * Check if a given key/field has been edited.
@@ -119,16 +124,31 @@ export default function FormEditor({children}) {
     setTouched([]);
   }, [setEdits, setTouched, originalData]);
 
+  const reset = useCallback(() => {
+    setOriginalData(null);
+    setEdits({});
+    setTouched([]);
+  }, [setOriginalData, setEdits, setTouched]);
+
   /** @type FormDataAPI */
-  const context = {
-    setData: setData,
-    isTouched: isTouched,
-    isDataChanged: isDataChanged,
-    revert: revert,
-    update: update,
-    onDataChanged: onDataChanged,
-    edits: edits,
-  }
+  const context = useMemo(() => {
+    return {
+      setData: setData,
+      isTouched: isTouched,
+      isDataChanged: isDataChanged,
+      revert: revert,
+      reset: reset,
+      update: update,
+      onDataChanged: onDataChanged,
+      edits: edits,
+    }
+  }, [setData, isTouched, isDataChanged, revert, reset, update, onDataChanged, edits]);
+
+  useEffect(() => {
+    if (apiRef) {
+      apiRef(context);
+    }
+  }, [edits, touched, apiRef, context]);
 
   return (
     <FormEditContext.Provider value={context}>

@@ -2,7 +2,7 @@ import {useEffect} from "react";
 import {useAuth} from "./AuthProvider";
 import {useNavigate} from "react-router";
 
-export default function Logout(props) {
+export default function Logout() {
   const {token,  setToken} = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
@@ -10,7 +10,7 @@ export default function Logout(props) {
       console.debug(`Log out.`);
       setToken(null);
     } else {
-      console.warn(`Log out: no current token.`);
+      console.debug(`Log out: no current token.`);
     }
     navigate('/');
   }, [token, navigate, setToken]);

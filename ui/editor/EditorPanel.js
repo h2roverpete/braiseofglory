@@ -1,9 +1,9 @@
 import {Button, Col, Collapse, Row} from "react-bootstrap";
 import {useState} from "react";
-import {useEdit} from "./EditProvider";
 import {useFormData} from "./FormEditor";
 import {BsChevronCompactDown, BsChevronCompactUp, BsXLg} from "react-icons/bs";
 import {useTouchContext} from "../../util/TouchProvider";
+import EditorPanelMenu from "./EditorPanelMenu";
 
 export const Direction = {
   /** slide up */
@@ -22,10 +22,11 @@ export const Direction = {
  * @param onDelete {function()}             Callback when Delete button is clicked.
  * @param isDataValid {function():boolean}  Callback to check if current data is valid (controls Revert enabling)
  * @param [extraButtons] {JSX.Element}      Extra buttons for the bottom right of the panel.
+ * @param [menuItems] {[]}                  Array of menu items.
  * @param [hideButtons] {boolean}           Hide the built-in panel buttons for Update and Revert
  * @param [hideCloseBox] {boolean}          Hide the close box
  * @param children {[JSX.Element]}          Child elements, i.e. Rows and Cols and form controls.
- * @param [buttonRef] {RefObject<HTMLButtonElement>}       Receive a reference to the collapse/expand button.
+ * @param [buttonRef] {Ref<HTMLButtonElement>}       Receive a reference to the collapse/expand button.
  * @param [direction] {string}              Direction that panel should slide. (Direction.UP / Direction.DOWN)
  * @returns {JSX.Element}
  * @constructor
@@ -38,6 +39,7 @@ export default function EditorPanel(
     children,
     buttonRef,
     extraButtons,
+    menuItems,
     hideButtons = false,
     hideCloseBox = false,
     direction = Direction.DOWN,
@@ -46,21 +48,14 @@ export default function EditorPanel(
   const formData = useFormData();
   const {supportsHover} = useTouchContext();
   const [expanded, setExpanded] = useState(false);
-  const {canEdit} = useEdit();
-
-  if (!canEdit) {
-    return <></>
-  }
 
   return (<div
     className={`Editor EditorPanel ${expanded ? 'expanded' : 'collapsed'}`}
-    data-bs-theme={'light'}
     style={{
       display: 'flex',
       flexDirection: 'column',
       width: '100%',
       position: 'relative',
-      minHeight: '20px',
     }}>
 
     <Collapse
@@ -74,23 +69,19 @@ export default function EditorPanel(
         }}
         className={`Editor EditorPanel Body ${expanded ? 'expanded' : 'collapsed'}`}
       >
-        {!hideCloseBox && (
+        {!hideCloseBox &&
           <BsXLg
-            style={{
-              position: 'absolute',
-              top: '10px',
-              right: '10px',
-              fontSize: '14pt',
-              cursor: 'pointer',
-            }}
+            className={'EditorPanelCloseBox'}
             onClick={() => {
               setExpanded(false)
             }}
           />
-        )}
+        }
+        <EditorPanelMenu menuItems={menuItems}
+        />
         {children}
-        {!hideButtons && (
-          <Row className={'mt-4'}>
+        {!hideButtons && (onUpdate || onDelete)&& (
+          <Row className={'EditorPanelButtons mt-4'}>
             <Col xs={'auto'} className={'pe-0'}>
               {onUpdate && isDataValid && (
                 <Button
@@ -111,6 +102,7 @@ export default function EditorPanel(
                 variant="secondary"
                 onClick={() => formData.revert()}
                 disabled={!formData.isDataChanged()}
+                hidden={!formData.edits.length}
               >
                 Revert
               </Button>

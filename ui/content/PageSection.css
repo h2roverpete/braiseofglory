@@ -1,0 +1,56 @@
+/* Main title */
+h1, h1.PageTitle {
+
+}
+
+div.PageSection {
+
+}
+
+/* Section titles */
+h2, h2.SectionTitle {
+
+}
+
+h3 {
+
+}
+
+h4 {
+
+}
+
+h5 {
+  font-size: calc(0.7rem + 0.9dvw);
+}
+
+/* Links in text */
+.FileExtra a,
+.SectionText a,
+.SectionText a:active,
+.SectionText a:visited {
+  text-decoration: none;
+}
+
+/* Hover over links in text */
+.FileExtra a:hover,
+.SectionText a:hover {
+  text-decoration: underline;
+}
+
+/* Text content */
+div.PageContent {
+}
+
+div.SectionText {
+  margin-bottom: 20px;
+}
+
+/* Top level list <li> needs margin correction */
+.SectionText li {
+}
+
+/* <ul> needs correction too */
+.SectionText ol,
+.SectionText ul {
+}

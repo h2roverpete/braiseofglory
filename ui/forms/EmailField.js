@@ -1,5 +1,6 @@
 import {Form} from "react-bootstrap";
-import {useState} from "react";
+import {isValidEmail} from "../../util/Validators";
+import {useFormData} from "../editor/FormEditor";
 
 /**
  * Insert a form control that validates a user-entered email address.
@@ -12,29 +13,18 @@ import {useState} from "react";
  * @constructor
  */
 export default function EmailField(props) {
-  const [touched, setTouched] = useState(false);
+  const formData = useFormData();
+
   return (
     <Form.Control
       {...props}
       type="email"
       autoComplete="email"
       value={props.value || ''}
-      onChange={(e)=>{
-        setTouched(true);
-        props.onChange?.(e);
-      }}
-      onBlur={(e)=>{
-        setTouched(true);
-        props.onBlur?.(e);
-      }}
-      isValid={touched && isValidEmail(props.value)}
-      isInvalid={(props.value === '' && props.required) || (props.value?.length > 0 && !isValidEmail(props.value))}
+      onChange={(e) => formData.onDataChanged({name: props.name, value: e.target.value})}
+      isValid={formData?.isTouched(props.name) && isValidEmail(props.value)}
+      isInvalid={formData?.isTouched(props.name) && !isValidEmail(props.value)}
+      className={props.className}
     />
   )
-}
-
-export function isValidEmail(email) {
-  // A common regex pattern for email validation
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  return emailRegex.test(email);
 }

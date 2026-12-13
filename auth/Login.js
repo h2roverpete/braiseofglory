@@ -1,89 +1,58 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import '../ui/forms/Forms.css'
 import PasswordField from "../ui/forms/PasswordField";
 import {useSearchParams} from 'react-router';
 import {useSiteContext} from "../ui/content/Site";
 import {useNavigate} from "react-router";
-import {Permission, useAuth} from "./AuthProvider";
+import {useAuth} from "./AuthProvider";
 import {useCookies} from "react-cookie";
 import {useRestApi} from "../api/RestApi";
-import {Button, Col, Form, Row} from "react-bootstrap";
-
-/**
- * @typedef LoginProps
- * @property {Permission | [Permission]} [permission]   Permissions to request
- */
+import {Button, Col, Form, Row, Spinner} from "react-bootstrap";
+import {isValidEmail, isValidPassword} from "../util/Validators";
 
 /**
  * Login UI component.
  *
- * @param {LoginProps} props
  * @returns {JSX.Element}
  * @constructor
  */
-const Login = (props) => {
+export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const permissions = [];
-  if (!props.permission) {
-    // default permission to request is admin
-    permissions.push(Permission.ADMIN);
-  } else if (typeof props.permission === "string") {
-    // one permission provided
-    permissions.push(props.permission);
-  } else if (Array.isArray(props.permission)) {
-    // multiple permissions provided
-    for (const permission of props.permission) {
-      permissions.push(permission);
-    }
-  }
-  // prefix all permissions with host name
-  for (let i = 0; i < permissions.length; i++) {
-    permissions[i] = window.location.host + ":" + permissions[i];
-  }
-  const scope = permissions.join(",")
+  const scope = 'profile email phone'
 
   const {Auth} = useRestApi();
-  const {setError} = useSiteContext();
+  const {showErrorAlert} = useSiteContext();
   const [searchParams] = useSearchParams();
-  const {token, setToken} = useAuth();
+  const {isAuthenticated, setToken, currentUser} = useAuth();
   const navigate = useNavigate();
-  const [cookies, setCookie] = useCookies();
+  const [cookies, setCookie, removeCookie] = useCookies();
+  const [busy, setBusy] = useState(false);
+  const state = useMemo(() => generateState(), []);
 
   useEffect(() => {
-    if (!cookies.loginState) {
-      const state = generateState();
-      setCookie("loginState", state);
-    }
-  }, [cookies.loginState, setCookie]);
-
-  useEffect(() => {
-    if (token) {
+    if (isAuthenticated) {
       // token already set
-      navigate('/');
+      if (currentUser.MagicLink) {
+        // user needs to reset password
+        navigate('/admin/user');
+      } else {
+        // go to home page
+        navigate('/');
+      }
     }
-  }, [token, navigate])
-
-  const [loginResponse, setLoginResponse] = useState(false);
-  useEffect(() => {
-    setLoginResponse(searchParams.get('state') !== null && searchParams.get('code') !== null);
-  }, [searchParams]);
+  }, [isAuthenticated, navigate])
 
   const fetchingToken = useRef(false); // prevent double fetch of token
   useEffect(() => {
-    // process login response
-    if (loginResponse && !token && !fetchingToken.current) {
+    if (searchParams.get('state') !== null && searchParams.get('code') !== null && !isAuthenticated && !fetchingToken.current) {
+      // process login response
       fetchingToken.current = true;
       // check received state against state originally sent
-      if (cookies.loginState !== searchParams.get('state')) {
-        setError({
-          title: 'Invalid login state',
-          description: "Couldn't verify login state.",
-        })
-        setCookie("loginState", null);
-      } else {
+      const state = searchParams.get('state');
+      if (state === 'link' || cookies.loginState === state) {
         Auth.getAuthToken(
           window.location.host,
           `${window.location.protocol}//${window.location.host}/login`,
@@ -91,75 +60,107 @@ const Login = (props) => {
         ).then((token) => {
             // successful token retrieval
             setToken(token);
+            removeCookie("loginState");
             navigate('/');
           }
         ).catch((error) => {
-            setError({
-              title: `${error.status} Login Error`,
-              description: `Couldn't retrieve token. Code=${error.code}`
-            });
+            showErrorAlert(`Couldn't retrieve token. Code=${error.code}`);
+            removeCookie("loginState");
           }
         );
+      } else {
+        showErrorAlert(`Couldn't verify login state.`);
+        removeCookie("loginState");
       }
     }
-  }, [Auth, cookies.loginState, navigate, searchParams, setCookie, setError, setToken, token, loginResponse]);
+  }, [Auth, cookies.loginState, navigate, searchParams, setCookie, showErrorAlert, setToken, isAuthenticated, removeCookie]);
 
+  const labelCols = 3;
   return (
-    <>{loginResponse ? (
-      // process login response
-      <div>Processing login...</div>
-    ) : (
-      // display login form
-      <div className="Login container-fluid">
-        <title>Log In</title>
-        <form method="POST" action={`${process.env.REACT_APP_BACKEND_HOST}/oauth/login`}>
-          <input type="hidden" name="response_type" value="code"/>
-          <input type="hidden" name="client_id" value={window.location.host}/>
-          <input type="hidden" name="redirect_uri"
-                 value={`${window.location.protocol}//${window.location.host}/login`}/>
-          <input type="hidden" name="state" value={cookies.loginState ? cookies.loginState : ''}/>
-          <input type="hidden" name="scope" value={scope}/>
-          <Row className="mt-4">
-            <Form.Label className={'required'} htmlFor="username" column={true} sm={3}>
-              Login
-            </Form.Label>
-            <Col sm={6}>
-              <Form.Control
-                name="username"
-                id="username"
-                autoComplete="username"
-                isValid={email?.length > 0}
-                value={email || ''}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </Col>
-          </Row>
-          <Row className={'mt-2'}>
-            <Form.Label className={'required'} htmlFor="password" column={true} sm={3}>
-              Password
-            </Form.Label>
-            <Col sm={6}>
-              <PasswordField
-                name={"password"}
-                id={"password"}
-                value={password || ''}
-                isValid={password?.length > 0}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Col>
-          </Row>
+    <>
+      {/*<h1>Log In</h1>*/}
+      {searchParams.get('state') !== null && searchParams.get('code') !== null ? (
+        // process login response
+        <p className={'text-center'}>Processing login...</p>
+      ) : <>
+        <div className="Login container-fluid UserInput">
+          <form
+            method="POST"
+            action={`${process.env.REACT_APP_BACKEND_HOST}/oauth/login`}
+            onSubmit={(e) => {
+              setCookie('loginState', state);
+              setBusy(true);
+            }}
+          >
+            <input type="hidden" name="response_type" value="code"/>
+            <input type="hidden" name="client_id" value={window.location.host}/>
+            <input type="hidden" name="redirect_uri"
+                   value={`${window.location.protocol}//${window.location.host}/login`}/>
+            <input type="hidden" name="state" value={state}/>
+            <input type="hidden" name="scope" value={scope}/>
+            <input type="hidden" name="redirect_on_fail" value={'true'}/>
+            <Row className="mt-4">
+              <Form.Label className={'required'} htmlFor="email" column={true} sm={labelCols}>
+                Email
+              </Form.Label>
+              <Col sm={6}>
+                <Form.Control
+                  name="email"
+                  id="email"
+                  autoComplete="email"
+                  isValid={email?.length > 0 && isValidEmail(email)}
+                  isInvalid={email?.length > 0 && !isValidEmail(email)}
+                  value={email || ''}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </Col>
+            </Row>
+            <Row className={'mt-2'}>
+              <Form.Label className={'required'} htmlFor="password" column={true} sm={labelCols}>
+                Password
+              </Form.Label>
+              <Col sm={6}>
+                <PasswordField
+                  name={"password"}
+                  id={"password"}
+                  value={password || ''}
+                  isValid={password?.length > 0 && isValidPassword(password)}
+                  isInvalid={password?.length > 0 && !isValidPassword(password)}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </Col>
+            </Row>
 
-          <div className="form-group mt-4">
-            <Button type="submit" variant="primary" disabled={!email || !password}>Log In</Button>
-          </div>
-        </form>
-      </div>
-    )}
+            {searchParams.get('success') === 'false' &&
+              <Row>
+                <Col sm={labelCols}></Col>
+                <Col className={'text-danger mt-2'}>
+                  Invalid email or password.
+                </Col>
+              </Row>
+            }
+
+            <Row>
+              <Col sm={labelCols}></Col>
+              <Col>
+                <Button className={'mt-2'} type="submit" variant="primary" disabled={busy || !email || !password}>
+                  <div style={{display: 'grid', placeItems: 'center'}}>
+                    <div style={{
+                      gridArea: '1/1',
+                      visibility: !busy ? 'visible' : 'hidden'
+                    }}>Log In
+                    </div>
+                    <Spinner size="sm" style={{gridArea: '1/1', visibility: busy ? 'visible' : 'hidden'}}/>
+                  </div>
+                </Button>
+              </Col>
+            </Row>
+          </form>
+        </div>
+      </>}
     </>
   );
 }
-
-export default Login;
 
 /**
  * Generate a random state string.

@@ -1,10 +1,7 @@
 import PhoneInput from 'react-phone-input-2'
 import 'react-phone-input-2/lib/style.css'
-
-/**
- * @callback StringCallback
- * @param value{String}
- */
+import './PhoneNumberField.css'
+import {useFormData} from "../editor/FormEditor";
 
 /**
  * Form field for phone number input
@@ -12,27 +9,30 @@ import 'react-phone-input-2/lib/style.css'
  * @param name{String}
  * @param id{String}
  * @param value{String}
- * @param onChange{StringCallback}
  * @constructor
  */
-function PhoneNumberField({name, id, value, onChange}) {
+function PhoneNumberField({name, id, value}) {
+  const formData = useFormData();
   return (
     <PhoneInput
       inputProps={{
         name: name,
-        required: false
+        id: id,
+        required: true,
       }}
-      id={id}
       value={value}
       country={'us'}
       onChange={(value, country, e, formattedValue) => {
-        onChange({
+        formData.onDataChanged({
           name: name,
-          value: formattedValue
+          value: formattedValue,
         })
       }}
       dropdownClass={'dropdown'}
       inputClass={'phone'}
+      inputStyle={{backgroundColor: 'var(--bs-body-bg)', width: '100%'}}
+      buttonStyle={{backgroundColor: 'var(--bs-body-bg)'}}
+      dropdownStyle={{backgroundColor: 'var(--bs-body-bg)'}}
     />
   )
 }

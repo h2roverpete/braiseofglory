@@ -1,13 +1,10 @@
 import {Col, Form, Row} from "react-bootstrap";
 import {useFormData} from "../../editor/FormEditor";
+import {isValidInstagramHandle} from "../../../util/Validators";
 
 export default function InstagramExtraFields() {
 
   const formData = useFormData();
-
-  function isValidInstagramHandle(value) {
-    return value && /^@[a-zA-Z0-9\-.]+$/.test(value);
-  }
 
   const labelCols = 4;
   return (<>
@@ -23,7 +20,6 @@ export default function InstagramExtraFields() {
           isValid={formData.isTouched('InstagramHandle') && isValidInstagramHandle(formData.edits?.InstagramHandle)}
           isInvalid={formData.isTouched('InstagramHandle') && !isValidInstagramHandle(formData.edits?.InstagramHandle)}
           value={formData.edits?.InstagramHandle || ''}
-          defaultValue={'@myhandle'}
           onChange={(e) => formData.onDataChanged({name: 'InstagramHandle', value: e.target.value})}
         />
       </Col>

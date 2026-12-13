@@ -1,315 +1,132 @@
-import React, {useEffect, useMemo, useRef, useState} from "react";
-import "react-image-gallery/styles/css/image-gallery.css";
-import ImageGallery from "react-image-gallery";
-import {useRestApi} from "../../api/RestApi";
-import GalleryConfig from "./GalleryConfig";
-import FormEditor from "../editor/FormEditor";
-import './Gallery.css';
-import {useEdit} from "../editor/EditProvider";
-import FileDropTarget, {DropState} from "../editor/FileDropTarget";
-import {useSiteContext} from "../content/Site";
-import {Button} from "react-bootstrap";
-import {BsThreeDotsVertical} from "react-icons/bs";
-import {useTouchContext} from "../../util/TouchProvider";
+import {Swiper, SwiperSlide} from "swiper/react";
+import {Autoplay, EffectFade, Navigation} from "swiper/modules";
+import React, {useEffect, useRef, useState} from "react";
+import {BsChevronLeft, BsChevronRight, BsFullscreen, BsFullscreenExit, BsPause, BsPlay} from "react-icons/bs";
+import 'swiper/css';
+import 'swiper/css/effect-fade';
+import Fullscreen from "../../util/Fullscreen";
+import {createPortal} from "react-dom";
 
-/**
- * Display a photo gallery
- *
- * @property {number} galleryId
- * @property {number} extraId
- * @returns {JSX.Element}
- * @constructor
- */
-export default function Gallery({galleryId, extraId}) {
-
-  // imports
-  const {canEdit} = useEdit();
-  const {Galleries} = useRestApi();
-  const {siteData, showErrorAlert} = useSiteContext();
-  const {supportsHover} = useTouchContext();
+export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoChanged}) {
 
   // states
-  const [galleryConfig, setGalleryConfig] = useState(null);
-  const [galleryPhotos, setGalleryPhotos] = useState([]);
-  const [currentPhoto, setCurrentPhoto] = useState(null);
+  const [isPlaying, setPlaying] = useState(false);
+  const [fullscreenApi, setFullscreenApi] = useState(/** @type FullscreenApi */ null);
+  const [portalHost, setPortalHost] = useState(/** @type HTMLDivElement */ null);
 
   // refs
-  const fileDropRef = useRef(null);
-  const buttonRef = useRef(null);
-  const expandButtonRef = useRef(null);
+  const swiperRef = useRef(null);
+  const galleryFrameRef = useRef(null);
+
+  function handleSwiper(s) {
+    // initial callback to set swiper
+    s.autoplay.stop(); // make autoplay initially paused
+    swiperRef.current = s;
+  }
+
+  function handleSlideChange(s) {
+    // update current photo on slide changes
+    onPhotoChanged?.(galleryPhotos[s.realIndex]);
+  }
+
+  function togglePlayback() {
+    if (isPlaying) {
+      swiperRef.current?.autoplay.stop();
+      setPlaying(false);
+    } else {
+      swiperRef.current?.slideNext();
+      swiperRef.current?.autoplay.start();
+      setPlaying(true)
+    }
+  }
 
   useEffect(() => {
-    if (galleryId) {
-      Galleries.getGallery(galleryId).then((data) => {
-        console.debug(`Loaded gallery ${galleryId}.`);
-        setGalleryConfig(data);
-      }).catch(error => {
-        showErrorAlert(`Error loading gallery ${galleryId}: ${error}`);
-      })
+    if (galleryFrameRef.current && gallery?.GalleryAspectRatio) {
+      const element = document.querySelector(`.GalleryFrame.Gallery${gallery.GalleryID}`);
+      element.style.setProperty('aspect-ratio', gallery.GalleryAspectRatio);
     }
-  }, [galleryId, showErrorAlert, Galleries]);
+  }, [galleryFrameRef, gallery]);
 
-  useEffect(() => {
-    if (galleryPhotos.length === 0) {
-      Galleries.getPhotos(galleryId).then((data) => {
-        console.debug(`Loaded ${data.length} photos for gallery ${galleryId}.`);
-        if (galleryConfig?.RandomizeOrder) {
-          data.sort(() => Math.random() - 0.5);
-        }
-        if (data.length > 0) {
-          setCurrentPhoto(data[0]);
-        }
-        setGalleryPhotos(data);
-      }).catch(error => {
-        showErrorAlert(`Error loading photos for gallery ${galleryId}: ${error}`);
-      })
-    }
-  }, [galleryId, galleryConfig, showErrorAlert, Galleries, galleryPhotos.length]);
-
-  function uploadFile(file) {
-    console.debug(`Uploading photo...`);
-    fileDropRef.current?.setDropState(DropState.UPLOADING);
-    Galleries.uploadPhoto(galleryId, file)
-      .then((result) => {
-        console.debug(`Photo uploaded successfully.`);
-        fileDropRef.current?.setDropState(DropState.HIDDEN);
-        setGalleryPhotos(galleryPhotos => [...galleryPhotos, result]);
-        if (!currentPhoto) {
-          setCurrentPhoto(result);
-        }
-      })
-      .catch(e => {
-        fileDropRef.current?.setDropState(DropState.HIDDEN);
-        showErrorAlert(`Error uploading photo.`, e);
-      });
-  }
-
-  function uploadFiles(files) {
-    fileDropRef.current?.setDropState(DropState.UPLOADING_MULTIPLE);
-    const progress = {
-      min: 0,
-      max: files.length,
-      now: 1
-    };
-    console.debug(`Uploading ${files.length} photos...`);
-    fileDropRef.current?.setProgress(progress);
-    const promises = [];
-    for (const file of files) {
-      promises.push(
-        new Promise((resolve, reject) => {
-            Galleries.uploadPhoto(galleryId, file)
-              .then((result) => {
-                console.debug(`Photo uploaded successfully.`);
-                progress.now++;
-                fileDropRef.current?.setProgress({...progress});
-                resolve(result);
-              }).catch(reject);
-          }
-        )
-      )
-    }
-    runSequentialFunctions(promises).then((newPhotos) => {
-      setGalleryPhotos([...galleryPhotos, ...newPhotos]);
-      fileDropRef.current?.setDropState(DropState.HIDDEN);
-    }).catch(e => showErrorAlert(`Error uploading photos.`, e));
-  }
-
-  function onDropError(error) {
-    fileDropRef.current?.setDropState(DropState.HIDDEN);
-    showErrorAlert(error);
-  }
-
-  const images = useMemo(() => {
-    // build list of images for gallery
-    console.debug(`Build list of images for gallery control...`);
-    const list = [];
-    for (const photo of galleryPhotos) {
-      if (photo.PhotoFile && siteData) {
-        // new format upload
-        list.push({
-          original: `${siteData.SiteRootUrl}/${photo.PhotoFile}`,
-          thumbnail: `${siteData.SiteRootUrl}/${photo.PhotoFile}`,
-        })
-      } else if (photo.PhotoSmall && photo.PhotoLarge) {
-        list.push({
-          original: `${process.env.PUBLIC_URL}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`,
-          thumbnail: `${process.env.PUBLIC_URL}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoSmall}`,
-        })
-      }
-    }
-    console.debug(`Built list of ${list.length} images.`);
-    return list;
-  }, [galleryPhotos, siteData]);
-
-  useEffect(() => {
-    // keep current photo in sync with gallery display
-    console.debug(`Checking current photo.`);
-    if (!currentPhoto && galleryPhotos.length > 0) {
-      console.debug(`Setting current photo to first.`);
-      setCurrentPhoto(galleryPhotos[0]);
-    } else if (currentPhoto && galleryPhotos.length === 0) {
-      console.debug(`Setting current photo to null.`);
-      setCurrentPhoto(null);
-    } else if (currentPhoto && galleryPhotos.length > 0) {
-      const index = galleryRef.current?.getCurrentIndex();
-      if (index >= 0 && currentPhoto.PhotoID !== galleryPhotos[index].PhotoID) {
-        for (let i = 0; i < galleryPhotos.length; i++) {
-          if (galleryPhotos[i].PhotoID === currentPhoto.PhotoID) {
-            console.debug(`Sliding to current photo.`);
-            galleryRef.current?.slideToIndex(i)
-          }
-        }
-      }
-    }
-  }, [galleryPhotos, currentPhoto]);
-
-  const galleryRef = useRef(null);
-
-  function onSlide(currentIndex) {
-    setCurrentPhoto(galleryPhotos[currentIndex]);
-  }
-
-  function onDeletePhoto() {
-    if (currentPhoto) {
-      console.debug(`Delete photo ${currentPhoto.PhotoID}`);
-      Galleries.deletePhoto(galleryId, currentPhoto.PhotoID).then((result) => {
-        console.debug(`Photo deleted.`);
-        const newPhotos = [];
-        for (const photo of galleryPhotos) {
-          if (photo.PhotoID !== result.PhotoID) {
-            newPhotos.push(photo);
-          }
-        }
-        setGalleryPhotos(newPhotos);
-        setCurrentPhoto(null);
-      }).catch(error => showErrorAlert(`Error deleting photo.`, error));
-    }
-  }
-
-  /**
-   * See if user is pasting image data.
-   */
-  function onPaste(e) {
-    console.debug(`Paste to gallery.`);
-    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-    for (const item of items) {
-      if (item.type.indexOf('image') !== -1) {
-        const file = item.getAsFile();
-        uploadFile(file);
-        e.preventDefault();
-      }
-    }
-  }
-
-  return (<div
-    className="Gallery"
-    onDragEnter={(e) => {
-      if (canEdit) {
-        fileDropRef.current?.onDragEnter(e, DropState.ADD);
-      }
-    }}
-    onMouseOver={() => {
-      if (canEdit && supportsHover) {
-        // show editor button and property panel
-        buttonRef.current.hidden = false;
-        expandButtonRef.current.hidden = false;
-      }
-    }}
-    onMouseOut={() => {
-      if (canEdit && supportsHover) {
-        // hide editor button and property panel
-        buttonRef.current.hidden = true;
-        expandButtonRef.current.hidden = true;
-      }
-    }}
-    onPaste={(e) => {
-      if (canEdit) {
-        onPaste(e)
-      }
-    }}
-    onTouchMove={(e) => {
-      e.stopPropagation()
-    }}
+  return <>{gallery && <Fullscreen
+    onApi={setFullscreenApi}
+    onPortalHost={setPortalHost}
+    className={`GalleryFrame Gallery${gallery.GalleryID}`}
+    ref={galleryFrameRef}
   >
-    {images?.length > 0 && (
-      <ImageGallery items={images} ref={galleryRef} onSlide={onSlide}/>
-    )}
-    {canEdit && (<>
-        {images?.length === 0 && (
-          <div style={{
-            position: 'relative',
-            height: '100px',
-          }}>
-            <div className={'Editor EmptyElement'}>(Empty Gallery)</div>
-          </div>
+    {portalHost && createPortal(<>
+      <Swiper
+        modules={[Autoplay, Navigation, EffectFade]}
+        effect="fade"
+        fadeEffect={{
+          crossFade: true
+        }}
+        allowTouchMove={false}
+        speed={600}
+        onSlideChange={handleSlideChange}
+        slidesPerView={1}
+        navigation={{
+          prevEl: `.Gallery${gallery.GalleryID}.GalleryArrowLeft`,
+          nextEl: `.Gallery${gallery.GalleryID}.GalleryArrowRight`,
+          disabledClass: 'GalleryNavigationDisabled'
+        }}
+        className={`GallerySwiper`}
+        autoplay={{
+          delay: 3000,
+          loop: true,
+        }}
+        onSwiper={handleSwiper}
+        resizeObserver={true}
+      >
+        {gallerySite && galleryPhotos?.map((photo) =>
+          <SwiperSlide key={photo.PhotoID} className="GallerySlide">
+            <img
+              loading={'lazy'}
+              className={'GalleryPhoto'}
+              style={{
+                objectFit: gallery.GalleryObjectFit || 'contain'
+              }}
+              src={photo.PhotoFile ? `${gallerySite.SiteRootUrl}/${photo.PhotoFile}` : `${gallerySite.SiteRootUrl}/images/gallery/${photo.SubDirectory.toString().padStart(3, '0')}/${photo.PhotoLarge}`}
+              alt={photo.PhotoDescription}
+            />
+          </SwiperSlide>
         )}
-        <FileDropTarget
-          ref={fileDropRef}
-          onFileSelected={uploadFile}
-          onFilesSelected={uploadFiles}
-          onError={onDropError}
-          multiple={true}
+      </Swiper>
+      <BsChevronLeft
+        role={'button'}
+        className={`Gallery${gallery.GalleryID} GalleryNavigationControl GalleryArrowLeft${isPlaying ? ' Autoplay' : ''}`}
+      />
+      <BsChevronRight
+        role={'button'}
+        className={`Gallery${gallery.GalleryID} GalleryNavigationControl GalleryArrowRight${isPlaying ? ' Autoplay' : ''}`}
+      />
+      {swiperRef.current?.autoplay.running ?
+        <BsPause
+          className={'GalleryNavigationControl GalleryPause'}
+          role={'button'}
+          onClick={togglePlayback}
         />
-        <div
-          className="EditGalleryPhoto Editor dropdown"
-          hidden={supportsHover}
-          ref={buttonRef}
-        >
-          <Button
-            className={`EditButton btn-light mt-1`}
-            type="button"
-            variant={'secondary'}
-            size={'sm'}
-            aria-expanded="false"
-            data-bs-toggle="dropdown"
-          >
-            <BsThreeDotsVertical/>
-          </Button>
-          <div
-            className="dropdown-menu Editor border-secondary border-opacity-25"
-            style={{zIndex: 100}}
-          >
-            {currentPhoto && (<span className="dropdown-item" onClick={onDeletePhoto}>
-                Delete Photo
-              </span>)}
-            <span className="dropdown-item" onClick={fileDropRef.current?.selectFile}>
-                Upload a Photo
-              </span>
-          </div>
-        </div>
-      </>
-    )}
-    {
-      canEdit && (
-        <FormEditor>
-          <GalleryConfig
-            galleryConfig={galleryConfig}
-            setGalleryConfig={setGalleryConfig}
-            extraId={extraId}
-            buttonRef={expandButtonRef}
+        :
+        <BsPlay
+          className={'GalleryNavigationControl GalleryPlay'}
+          role={'button'}
+          onClick={togglePlayback}
+        />
+      }
+      {fullscreenApi && <>
+        {fullscreenApi.isFullscreen ?
+          <BsFullscreenExit
+            className={'GalleryNavigationControl GalleryFullscreen'}
+            role={'button'}
+            onClick={fullscreenApi.exitFullscreen}
           />
-        </FormEditor>
-      )
-    }
-  </div>)
-}
-
-/**
- * Utility to run an Iterable of Promises serially.
- * Like Promise.all() but not concurrent.
- * Returns an array of all the resolved values.
- *
- * @param promiseFunctions {[Promise<any>]}
- * @returns {[any]}
- */
-function runSequentialFunctions(promiseFunctions) {
-  return promiseFunctions.reduce((promiseChain, currentFunction) => {
-    return promiseChain.then(resultsSoFar => {
-      // Execute the current promise-returning function
-      return currentFunction.then(currentResult => {
-        // Concatenate the new result to the existing array of results
-        return [...resultsSoFar, currentResult];
-      });
-    });
-  }, Promise.resolve([])); // Start with a promise that resolves to an empty array
+          :
+          <BsFullscreen
+            className={'GalleryNavigationControl GalleryFullscreen'}
+            role={'button'}
+            onClick={fullscreenApi.requestFullscreen}
+          />
+        }
+      </>}
+    </>, portalHost)}
+  </Fullscreen>}</>
 }

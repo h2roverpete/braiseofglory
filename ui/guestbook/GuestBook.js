@@ -1,23 +1,18 @@
-import {useEffect, useState, memo, useContext, createContext, useRef} from "react";
-import GuestFields from "./GuestFields";
-import GuestFeedbackFields from "./GuestFeedbackFields";
+import {useEffect, useState, memo, Suspense, lazy, useRef} from "react";
 import '../forms/Forms.css'
 import {useRestApi} from "../../api/RestApi";
 import {Button} from "react-bootstrap";
-import GuestBookConfig from "./GuestBookConfig";
-import {isValidEmail} from "../forms/EmailField";
-import FormEditor from "../editor/FormEditor";
+import {isValidEmail} from "../../util/Validators";
+import {useAuth} from "../../auth/AuthProvider";
+import {Permission, Resource} from "../../auth/Permissions";
+import {useSiteContext} from "../content/Site";
+import './Guestbook.css';
 import {useTouchContext} from "../../util/TouchProvider";
-import {useEdit} from "../editor/EditProvider";
 
-
-export const GuestBookContext = createContext({
-  guestBookConfig: null
-});
-
-export function useGuestBook() {
-  return useContext(GuestBookContext);
-}
+const GuestFields = lazy(() => import("./GuestFields"));
+const GuestFeedbackFields = lazy(() => import("./GuestFeedbackFields"));
+const GuestBookConfigPanel = lazy(() => import("./GuestBookConfigPanel"));
+const FormEditor = lazy(() => import("../editor/FormEditor"));
 
 /**
  * @callback DataChange
@@ -33,119 +28,44 @@ export function useGuestBook() {
 
 /**
  * Guest Book component
- * @property {number} guestBookId         Guest book ID.
- * @property {number} extraId             Extra that this guest book is linked to.
- * @property {number} guestId             Guest ID to populate fields with.
- * @property {number} guestFeedbackId     Guest Feedback ID to populate fields with.
- * @property {DataCallback} [onChange]    Receives notification that guest ID or guest feedback ID was updated
  * @returns {JSX.Element}
  * @constructor
  */
-function GuestBook({guestBookId, extraId, guestId, guestFeedbackId, onChange}) {
+function GuestBook({guestBookId, menuItems}) {
 
+  // imports
   const {GuestBooks} = useRestApi();
-
-  // guest book configuration
-  const [guestBookConfig, setGuestBookConfig] = useState(null);
-
-  // user entered values
-  const [guestData, setGuestData] = useState({});
-  const [guestFeedbackData, setGuestFeedbackData] = useState({});
-
-  // has form been submitted?
-  const [submitted, setSubmitted] = useState(false);
-
+  const {hasPermission} = useAuth();
+  const {showErrorAlert} = useSiteContext();
+  const [guestData, setGuestData] = useState(/** @type FormDataAPI<GuestData> */null)
+  const [feedbackData, setFeedbackData] = useState(/** @type FormDataAPI<GuestFeedbackData> */null)
   const {supportsHover} = useTouchContext();
-  const expandButtonRef = useRef(null);
-  const {canEdit} = useEdit();
+
+  // states
+  const [guestBookConfig, setGuestBookConfig] = useState(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
+
+  // refs
+  const buttonRef = useRef(null);
+
+  useEffect(() => {
+    setCanEdit(hasPermission?.(Resource.GUESTBOOK, Permission.ADMIN));
+  }, [setCanEdit, hasPermission]);
 
   // load guest book configuration when initialized
   useEffect(() => {
     if (!guestBookConfig && guestBookId) {
-      console.debug(`Loading guest book configuration...`)
       GuestBooks.getGuestBook(guestBookId).then(data => {
         if (!data.LabelCols) {
           data.LabelCols = 2;
         }
-        console.debug(`Guest book configuration loaded.`);
         setGuestBookConfig(data);
       }).catch(error => {
-        console.error(`Error loading guest book: ${error}`);
+        showErrorAlert(`Error loading guest book.`, error);
       });
     }
-  }, [GuestBooks, guestBookId, guestBookConfig]);
-
-  useEffect(() => {
-    if (!guestData && guestId) {
-      console.debug(`Loading guest data...`);
-      GuestBooks.getGuest(guestId).then(data => {
-        setGuestData(prevData => {
-          return {
-            ...prevData,
-            ...data
-          }
-        });
-        console.debug(`Guest data loaded.`)
-      }).catch(error => {
-        console.error(`Error getting guest data: ${error}`);
-      });
-    }
-  }, [GuestBooks, guestId, guestBookId, guestData])
-
-  useEffect(() => {
-    if (!guestFeedbackData && guestFeedbackId) {
-      console.debug(`Loading guest feedback...`);
-      GuestBooks.getGuestFeedback(guestFeedbackId).then(data => {
-        setGuestFeedbackData(prevData => {
-          return {
-            ...prevData,
-            ...data
-          }
-        });
-        console.debug(`Guest feedback loaded.`)
-      }).catch(error => {
-        console.error(`Error getting feedback: ${error}`);
-      });
-    }
-  }, [GuestBooks, guestFeedbackId, guestFeedbackData])
-
-  /**
-   * Handle changes in response to data entry.
-   *
-   * @param name String
-   * @param value String
-   */
-  function handleGuestChange({name, value}) {
-    setGuestData((prevValue) => {
-      const newValue = {
-        ...prevValue,
-        [name]: value
-      }
-      console.debug(`Guest data updated: ${JSON.stringify(newValue)}`);
-      return newValue;
-    });
-  }
-
-  /**
-   * Handle changes in response to data entry.
-   *
-   * @param name String
-   * @param value String
-   */
-  function handleFeedbackChange({name, value}) {
-    setGuestFeedbackData((prevValue) => {
-      const newValue = {
-        ...prevValue,
-        [name]: value
-      }
-      if (typeof value === 'string' && value.trim().length === 0) {
-        // remove empty string properties
-        delete newValue[name];
-      }
-      console.debug(`Feedback data updated: ${JSON.stringify(newValue)}`);
-      return newValue;
-    });
-  }
+  }, [GuestBooks, guestBookId, guestBookConfig, showErrorAlert]);
 
   /**
    * Handle form submit.
@@ -153,26 +73,29 @@ function GuestBook({guestBookId, extraId, guestId, guestFeedbackId, onChange}) {
    */
   function handleSubmit(e) {
     e.preventDefault();
-    console.debug(`Updating guest. data=${JSON.stringify(guestData)}`);
-    GuestBooks.insertOrUpdateGuest(guestBookId, guestData).then(data => {
-      console.debug(`Guest update result: ${JSON.stringify(data)}`);
+    GuestBooks.insertOrUpdateGuest(guestBookId, {GuestBookID: guestBookConfig.GuestBookID, ...guestData.edits}).then(data => {
       setSubmitted(true);
-      setGuestData(data);
-      GuestBooks.insertOrUpdateGuestFeedback(data.GuestID, guestFeedbackData).then(data => {
-        console.debug(`Guest feedback update result: ${JSON.stringify(data)}`);
+      guestData.update(data);
+      GuestBooks.insertOrUpdateGuestFeedback(data.GuestID, {GuestID: data.GuestID, ...feedbackData.edits}).then(data => {
+        feedbackData.update(data);
+      }).catch(error => {
+        showErrorAlert(`Error updating guest feedback. `, error);
       })
+    }).catch(error => {
+      showErrorAlert(`Error updating guest. `, error);
     })
   }
 
   function isDataValid() {
     return (
-      guestData?.FirstName?.length > 0 &&
-      guestData?.LastName?.length > 0 &&
-      (guestData?.Email?.length > 0 && isValidEmail(guestData?.Email)) &&
+      guestData &&
+      guestData.edits?.FirstName?.length > 0 &&
+      guestData.edits?.LastName?.length > 0 &&
+      isValidEmail(guestData.edits?.Email) &&
       (guestBookConfig?.ShowLodgingFields ?
-          guestFeedbackData?.ArrivalDate?.length > 0 &&
-          guestFeedbackData?.DepartureDate?.length > 0 &&
-          guestFeedbackData?.NumberOfGuests?.length > 0 :
+          guestData.edits?.ArrivalDate?.length > 0 &&
+          guestData.edits?.DepartureDate?.length > 0 &&
+          guestData.edits?.NumberOfGuests?.length > 0 :
           true
       ) &&
       areCustomFieldsValid()
@@ -183,7 +106,7 @@ function GuestBook({guestBookId, extraId, guestId, guestFeedbackId, onChange}) {
     for (let i = 1; i <= 8; i++) {
       if (guestBookConfig?.[`Custom${i}Type`]?.length > 0
         && guestBookConfig?.[`Custom${i}Required`] === true
-        && !guestFeedbackData?.[`Custom${i}`]?.length
+        && !guestData.edits?.[`Custom${i}`]?.length
       ) {
         return false;
       }
@@ -191,58 +114,56 @@ function GuestBook({guestBookId, extraId, guestId, guestFeedbackId, onChange}) {
     return true;
   }
 
+  function handleUpdate(data) {
+    setGuestBookConfig(data);
+  }
+
   return (
-    <GuestBookContext value={
-      {
-        guestBookConfig: guestBookConfig,
-        setGuestBookConfig: setGuestBookConfig,
-      }
-    }>
-      {guestBookConfig && (<div
+    <>
+      {guestBookConfig && <div
         className="GuestBook"
-        style={{width: '100%'}}
+        style={{width: '100%', position: 'relative'}}
         onMouseOver={() => {
-          if (canEdit && supportsHover) expandButtonRef.current.hidden = false;
+          if (canEdit && supportsHover && buttonRef.current) {
+            buttonRef.current.hidden = false;
+          }
         }}
         onMouseOut={() => {
-          if (canEdit && supportsHover) expandButtonRef.current.hidden = true;
+          if (canEdit && supportsHover&& buttonRef.current) {
+            buttonRef.current.hidden = true;
+          }
         }}
       >
-        {submitted ? (
-          <>
-            <p
-              dangerouslySetInnerHTML={{__html: guestBookConfig.DoneMessage ? guestBookConfig.DoneMessage : 'Your information has been submitted.'}}/>
-            <Button
-              variant="primary"
-              onClick={() => {
-                // clear submit flag and feedback ID to submit again
-                setSubmitted(false);
-                onChange?.({guestFeedbackId: 0});
-              }}>
-              {guestBookConfig.AgainMessage ? guestBookConfig.AgainMessage : 'Submit Again'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <p
-              dangerouslySetInnerHTML={{__html: guestBookConfig.GuestBookMessage ? guestBookConfig.GuestBookMessage : 'Please enter your information below.'}}/>
-            <form
-              encType="multipart/form-data"
-              className="needs-validation"
-              id="GuestBookForm"
-            >
-              <GuestFields
-                guestBookConfig={guestBookConfig}
-                guestData={guestData}
-                onChange={handleGuestChange}
-                labelCols={guestBookConfig.LabelCols}
-              />
-              <GuestFeedbackFields
-                guestBookConfig={guestBookConfig}
-                guestFeedbackData={guestFeedbackData}
-                onChange={handleFeedbackChange}
-                labelCols={guestBookConfig.LabelCols}
-              />
+        <div className="UserInput">
+          {submitted ? (
+            <>
+              <p
+                dangerouslySetInnerHTML={{__html: guestBookConfig.DoneMessage ? guestBookConfig.DoneMessage : 'Your information has been submitted.'}}/>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  // clear submit flag and feedback ID to submit again
+                  setSubmitted(false);
+                }}>
+                {guestBookConfig.AgainMessage ? guestBookConfig.AgainMessage : 'Submit Again'}
+              </Button>
+            </>
+          ) : (
+            <Suspense>
+              <p
+                dangerouslySetInnerHTML={{__html: guestBookConfig.GuestBookMessage ? guestBookConfig.GuestBookMessage : 'Please enter your information below.'}}/>
+              <FormEditor apiRef={setGuestData}>
+                <GuestFields
+                  guestBookConfig={guestBookConfig}
+                  labelCols={guestBookConfig.LabelCols}
+                />
+              </FormEditor>
+              <FormEditor apiRef={setFeedbackData}>
+                <GuestFeedbackFields
+                  guestBookConfig={guestBookConfig}
+                  labelCols={guestBookConfig.LabelCols}
+                />
+              </FormEditor>
               <div className="form-errors" id="FormErrors"></div>
               <div className="form-group mt-4">
                 <Button
@@ -253,16 +174,16 @@ function GuestBook({guestBookId, extraId, guestId, guestFeedbackId, onChange}) {
                   {guestBookConfig.SubmitButtonName ? guestBookConfig.SubmitButtonName : 'Submit'}
                 </Button>
               </div>
-            </form>
-          </>
-        )}
-        {canEdit && (
+            </Suspense>
+          )}
+        </div>
+        {canEdit && (<Suspense>
           <FormEditor>
-            <GuestBookConfig extraId={extraId} buttonRef={expandButtonRef}/>
+            <GuestBookConfigPanel guestBookId={guestBookId} menuItems={menuItems} buttonRef={buttonRef} onUpdate={handleUpdate} />
           </FormEditor>
-        )}
-      </div>)}
-    </GuestBookContext>
+        </Suspense>)}
+      </div>}
+    </>
   )
 }
 

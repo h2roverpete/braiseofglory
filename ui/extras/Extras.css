@@ -1,0 +1,11 @@
+.Extras {
+  padding: 0;
+  display: flex;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.ExtrasRow {
+  display: flex;
+  width: 100%;
+}

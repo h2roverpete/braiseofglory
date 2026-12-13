@@ -1,32 +1,29 @@
 import {useContext, createContext, useState, useEffect, useImperativeHandle, useCallback} from "react";
 import {useCookies} from 'react-cookie';
 import {useRestApi} from "../api/RestApi";
-import EditProvider from "../ui/editor/EditProvider";
+import {jwtDecode} from 'jwt-decode';
+import {checkPermission} from "./Permissions";
+import {useConcurrentMutex} from "../util/ConcurrentMutex";
 
 export const AuthContext = createContext({});
 
-/**
- * Site permissions.
- *
- * @enum {string}
- */
-export const Permission = {
-  ADMIN: "admin",
-  EDIT: "edit",
-  VIEW: "view",
-  NONE: "none"
-}
-
 export default function AuthProvider(props) {
-  const [cookies, setCookie] = useCookies();
-  const [scope, setScope] = useState(null);
-  const [username, setUsername] = useState(null);
+
+  const [cookies, setCookie, removeCookie] = useCookies();
+  const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const {Auth} = useRestApi();
+  const runMutex = useConcurrentMutex();
+
+  const siteId = parseInt(process.env.REACT_APP_SITE_ID);
 
   useEffect(() => {
-    setIsAuthenticated(cookies.token && username && scope);
-  }, [cookies.token, username, scope]);
+    if (cookies.token && !currentUser) {
+      // set up initial state
+      setIsAuthenticated(true);
+      setCurrentUser(jwtDecode(cookies.token.access_token));
+    }
+  },[cookies.token, currentUser]);
 
   useImperativeHandle(Auth.refreshAuthTokenRef, () => {
     return {
@@ -35,68 +32,78 @@ export default function AuthProvider(props) {
   });
 
   /**
-   * Check if a permission is present.
-   * Fails until token is verified.
+   * Check if the current user has the requested permission.
+   * Fails until token is verified and current user is set.
    *
-   * @param permission
-   * @returns {Promise<boolean>}
+   * @param resource {string}     Resource being checked, i.e. Resource.PAGE, Resource.SITE, etc.
+   * @param permission {string}   Permission being checked, i.e. Permission.ADMIN, etc.
+   *
+   * @returns {boolean} True if the user is logged in and has permission.
    */
-  const hasPermission = useCallback(async (permission) => {
-    console.debug(`Check permission '${permission}' for current user.`);
-    if (scope) {
-      return checkScopes(scope, `${document.location.host}:${permission}`);
+  const hasPermission = useCallback((resource, permission) => {
+    if (!cookies.token) {
+      return false;
+    }
+    if (currentUser) {
+      if (currentUser.SiteID !== 0 && currentUser.SiteID !== siteId) {
+        return false;
+      } else {
+        return checkPermission(currentUser, resource, permission);
+      }
     } else {
       return false;
     }
-  }, [scope]);
+  }, [currentUser, siteId, cookies.token]);
 
   const setToken = useCallback((newToken) => {
-    console.debug(`Set token: ${JSON.stringify(newToken)}`);
     // update token value
-    setCookie('token', newToken);
-    // clear username and scope
-    setUsername(null);
-    setScope(null);
-  }, [setCookie, setUsername, setScope]);
+    if (newToken) {
+      setCookie('token', newToken);
+      setCurrentUser(jwtDecode(newToken.access_token));
+      setIsAuthenticated(true);
+    } else {
+      removeCookie('token', newToken);
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+    }
+  }, [setCookie, setCurrentUser, removeCookie]);
 
+
+  /**
+   * Refresh expired auth token.
+   * @type {(function(): Promise<*|null>)|*}
+   */
   const refreshAuthToken = useCallback(async () => {
     if (cookies.token?.refresh_token) {
-      console.debug(`Refreshing auth token...`);
-      const newToken = await Auth.refreshToken(cookies.token.refresh_token, window.location.host);
-      setToken(newToken);
-      return newToken;
+      // use a concurrent mutex to return the same result to concurrent refresh calls
+      return await runMutex(async () => {
+        const newToken = await Auth.refreshToken(cookies.token.refresh_token, window.location.host);
+        setToken(newToken);
+        return newToken;
+      });
     } else {
       return null;
     }
-  }, [Auth, setToken, cookies.token?.refresh_token]);
+  }, [Auth, setToken, cookies.token?.refresh_token, runMutex]);
 
-  const validateToken = useCallback(async () => {
-    try {
-      console.debug(`Validating token...`);
-      const decoded = await Auth.checkToken();
-      console.debug(`Token data: ${JSON.stringify(decoded)}`);
-      setUsername(decoded.user);
-      setScope(decoded.scope);
-    } catch (error) {
-      if (error.status === 401) {
+  const validateAuthToken = useCallback(async () => {
+    if (cookies.token?.access_token) {
+      // use a concurrent mutex to return the same result to concurrent refresh calls
+      return await runMutex(async () => {
         try {
-          // token refused, try refreshing
-          await refreshAuthToken()
-        } catch (error) {
-          console.error(`Error refreshing token: ${JSON.stringify(error)}`);
+          await Auth.checkToken();
+          // token was verified
+          return true;
+        } catch (err) {
+          // token error
+          return false;
         }
-      } else {
-        console.error(`Unknown error checking token: ${JSON.stringify(error)}`);
-      }
+      });
+    } else {
+      // no current token
+      return false;
     }
-  }, [Auth, setUsername, setScope, refreshAuthToken]);
-
-  useEffect(() => {
-    if (cookies.token) {
-      validateToken().then();
-    }
-  }, [cookies.token, validateToken]);
-
+  }, [Auth, cookies.token?.access_token, runMutex]);
 
   return (
     <AuthContext
@@ -106,38 +113,14 @@ export default function AuthProvider(props) {
         hasPermission: hasPermission,
         isAuthenticated: isAuthenticated,
         refreshAuthToken: refreshAuthToken,
+        validateAuthToken: validateAuthToken,
+        currentUser: currentUser,
       }}>
-      <EditProvider>
-        {props.children}
-      </EditProvider>
+      {props.children}
     </AuthContext>
   );
 };
 
-
 export const useAuth = () => {
   return useContext(AuthContext);
 };
-
-/**
- * Check a requested scope against a list of allowed scopes.
- *
- * @param {string} allowedScopes      Comma delimited list of allowed scopes (or one scope).
- * @param {string} requestedScopes    Comma delimited list of requested scopes (or one scope).
- */
-function checkScopes(allowedScopes, requestedScopes) {
-  const allowed = allowedScopes.split(",");
-  if (allowed.includes('*')) {
-    // all allowed
-    return true;
-  }
-  const requested = requestedScopes.split(",");
-  for (const requestedScope of requested) {
-    if (!allowedScopes.includes(requestedScope)) {
-      // not matched
-      return false;
-    }
-  }
-  // all matched
-  return true;
-}
