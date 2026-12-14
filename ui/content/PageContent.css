@@ -9,6 +9,10 @@ div.PageContent {
   overflow-y: auto; /* this is where page vertical scrolling happens */
 }
 
+div.PageContent a {
+  color: var(--page-content-link-color) !important;
+}
+
 /* Loading indicator before content appears */
 div.PageLoading {
   width: 100%;
