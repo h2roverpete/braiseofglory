@@ -6,4 +6,6 @@ div.Site {
   flex-direction: column;
   align-items: center;
   flex: 1;
+  color: var(--site-color);
+  font-family: var(--site-font-family), sans-serif;
 }

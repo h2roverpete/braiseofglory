@@ -9,6 +9,10 @@ div.PageContent {
   overflow-y: auto; /* this is where page vertical scrolling happens */
 }
 
+div.PageContent a {
+  color: var(--page-content-link-color) !important;
+}
+
 /* Loading indicator before content appears */
 div.PageLoading {
   width: 100%;
@@ -22,6 +26,6 @@ div.PageLoading {
 /* bootstrap xs width */
 @media (max-width: 575px) {
   div.PageContent {
-    padding: 10px 10px 60px 10px; /* small screen margin */
+    padding: 10px 10px 80px 10px; /* small screen margin */
   }
 }

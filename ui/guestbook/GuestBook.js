@@ -1,4 +1,4 @@
-import {useEffect, useState, memo, Suspense, lazy} from "react";
+import {useEffect, useState, memo, Suspense, lazy, useRef} from "react";
 import '../forms/Forms.css'
 import {useRestApi} from "../../api/RestApi";
 import {Button} from "react-bootstrap";
@@ -7,9 +7,10 @@ import {useAuth} from "../../auth/AuthProvider";
 import {Permission, Resource} from "../../auth/Permissions";
 import {useSiteContext} from "../content/Site";
 import './Guestbook.css';
+import {useTouchContext} from "../../util/TouchProvider";
 
-const GuestFields = lazy(()=>import("./GuestFields"));
-const GuestFeedbackFields = lazy(()=>import("./GuestFeedbackFields"));
+const GuestFields = lazy(() => import("./GuestFields"));
+const GuestFeedbackFields = lazy(() => import("./GuestFeedbackFields"));
 const GuestBookConfigPanel = lazy(() => import("./GuestBookConfigPanel"));
 const FormEditor = lazy(() => import("../editor/FormEditor"));
 
@@ -38,11 +39,15 @@ function GuestBook({guestBookId, menuItems}) {
   const {showErrorAlert} = useSiteContext();
   const [guestData, setGuestData] = useState(/** @type FormDataAPI<GuestData> */null)
   const [feedbackData, setFeedbackData] = useState(/** @type FormDataAPI<GuestFeedbackData> */null)
+  const {supportsHover} = useTouchContext();
 
   // states
   const [guestBookConfig, setGuestBookConfig] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+
+  // refs
+  const buttonRef = useRef(null);
 
   useEffect(() => {
     setCanEdit(hasPermission?.(Resource.GUESTBOOK, Permission.ADMIN));
@@ -109,56 +114,72 @@ function GuestBook({guestBookId, menuItems}) {
     return true;
   }
 
+  function handleUpdate(data) {
+    setGuestBookConfig(data);
+  }
+
   return (
     <>
       {guestBookConfig && <div
-        className="GuestBook UserInput"
+        className="GuestBook"
         style={{width: '100%', position: 'relative'}}
+        onMouseOver={() => {
+          if (canEdit && supportsHover && buttonRef.current) {
+            buttonRef.current.hidden = false;
+          }
+        }}
+        onMouseOut={() => {
+          if (canEdit && supportsHover&& buttonRef.current) {
+            buttonRef.current.hidden = true;
+          }
+        }}
       >
-        {submitted ? (
-          <>
-            <p
-              dangerouslySetInnerHTML={{__html: guestBookConfig.DoneMessage ? guestBookConfig.DoneMessage : 'Your information has been submitted.'}}/>
-            <Button
-              variant="primary"
-              onClick={() => {
-                // clear submit flag and feedback ID to submit again
-                setSubmitted(false);
-              }}>
-              {guestBookConfig.AgainMessage ? guestBookConfig.AgainMessage : 'Submit Again'}
-            </Button>
-          </>
-        ) : (
-          <Suspense>
-            <p
-              dangerouslySetInnerHTML={{__html: guestBookConfig.GuestBookMessage ? guestBookConfig.GuestBookMessage : 'Please enter your information below.'}}/>
-            <FormEditor apiRef={setGuestData}>
-              <GuestFields
-                guestBookConfig={guestBookConfig}
-                labelCols={guestBookConfig.LabelCols}
-              />
-            </FormEditor>
-            <FormEditor apiRef={setFeedbackData}>
-              <GuestFeedbackFields
-                guestBookConfig={guestBookConfig}
-                labelCols={guestBookConfig.LabelCols}
-              />
-            </FormEditor>
-            <div className="form-errors" id="FormErrors"></div>
-            <div className="form-group mt-4">
+        <div className="UserInput">
+          {submitted ? (
+            <>
+              <p
+                dangerouslySetInnerHTML={{__html: guestBookConfig.DoneMessage ? guestBookConfig.DoneMessage : 'Your information has been submitted.'}}/>
               <Button
-                variant={'primary'}
-                disabled={!isDataValid()}
-                onClick={(e) => handleSubmit(e)}
-              >
-                {guestBookConfig.SubmitButtonName ? guestBookConfig.SubmitButtonName : 'Submit'}
+                variant="primary"
+                onClick={() => {
+                  // clear submit flag and feedback ID to submit again
+                  setSubmitted(false);
+                }}>
+                {guestBookConfig.AgainMessage ? guestBookConfig.AgainMessage : 'Submit Again'}
               </Button>
-            </div>
-          </Suspense>
-        )}
+            </>
+          ) : (
+            <Suspense>
+              <p
+                dangerouslySetInnerHTML={{__html: guestBookConfig.GuestBookMessage ? guestBookConfig.GuestBookMessage : 'Please enter your information below.'}}/>
+              <FormEditor apiRef={setGuestData}>
+                <GuestFields
+                  guestBookConfig={guestBookConfig}
+                  labelCols={guestBookConfig.LabelCols}
+                />
+              </FormEditor>
+              <FormEditor apiRef={setFeedbackData}>
+                <GuestFeedbackFields
+                  guestBookConfig={guestBookConfig}
+                  labelCols={guestBookConfig.LabelCols}
+                />
+              </FormEditor>
+              <div className="form-errors" id="FormErrors"></div>
+              <div className="form-group mt-4">
+                <Button
+                  variant={'primary'}
+                  disabled={!isDataValid()}
+                  onClick={(e) => handleSubmit(e)}
+                >
+                  {guestBookConfig.SubmitButtonName ? guestBookConfig.SubmitButtonName : 'Submit'}
+                </Button>
+              </div>
+            </Suspense>
+          )}
+        </div>
         {canEdit && (<Suspense>
           <FormEditor>
-            <GuestBookConfigPanel guestBookId={guestBookId} menuItems={menuItems}/>
+            <GuestBookConfigPanel guestBookId={guestBookId} menuItems={menuItems} buttonRef={buttonRef} onUpdate={handleUpdate} />
           </FormEditor>
         </Suspense>)}
       </div>}
