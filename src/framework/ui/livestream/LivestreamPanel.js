@@ -7,7 +7,7 @@ import {
   Button, Tabs, Tab, Accordion,
 } from "react-bootstrap";
 import {BsCopy} from "react-icons/bs";
-import {lazy, Suspense, useEffect, useState} from "react";
+import {lazy, Suspense, useEffect, useRef, useState} from "react";
 import EditorPanel from "../editor/EditorPanel";
 import {useRestApi} from "../../api/RestApi";
 import {useSiteContext} from "../content/Site";
@@ -15,6 +15,7 @@ import {useAuth} from "../../auth/AuthProvider";
 import {Resource, Permission} from "../../auth/Permissions";
 import FormEditor from "../editor/FormEditor";
 import LivestreamSmsFields from "./LivestreamSmsFields";
+import {useTouchContext} from "../../util/TouchProvider";
 
 const IVSBroadcaster = lazy(() => import("./IVSBroadcaster"));
 const LivestreamMediaList = lazy(() => import("./LivestreamMediaList"));
@@ -25,10 +26,13 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
   const {Livestreams} = useRestApi();
   const {showErrorAlert} = useSiteContext();
   const {hasPermission} = useAuth();
+  const {supportsHover} = useTouchContext();
 
   const [copyIngestUrlTooltip, setCopyIngestUrlTooltip] = useState('Copy URL to clipboard.');
   const [copyKeyTooltip, setCopyKeyTooltip] = useState('Copy key to clipboard.');
   const [livestreamData, setLivestreamData] = useState(data);
+
+  const buttonRef = useRef(null);
 
   const canBroadcast = hasPermission(Resource.LIVESTREAM, Permission.BROADCAST);
   const canAdmin = hasPermission(Resource.LIVESTREAM, Permission.ADMIN);
@@ -62,19 +66,32 @@ export default function LivestreamPanel({data, livestreamId, menuItems}) {
 
   return <>
     {livestreamData && <Suspense>
-      {canBroadcast ? <div className={'Editor d-flex w-100 flex-column overflow-y-auto'}>
+      {canBroadcast ? <div
+          className={'Editor d-flex w-100 flex-column'}
+          onMouseOver={() => {
+            if (canEdit && supportsHover && buttonRef.current) {
+              buttonRef.current.hidden = false;
+            }
+          }}
+          onMouseOut={() => {
+            if (canEdit && supportsHover && buttonRef.current) {
+              buttonRef.current.hidden = true;
+            }
+          }}
+        >
           <Tabs defaultActiveKey={'view'}>
             <Tab title={'View'} eventKey={'view'} className={'p-2 border border-top-0'} mountOnEnter>
               <Suspense><LivestreamPlayerPanel livestreamData={livestreamData}/></Suspense>
             </Tab>
-            <Tab title={'Broadcast'} eventKey={'broadcast'} className={'p-2 border border-top-0'} mountOnEnter unmountOnExit>
+            <Tab title={'Broadcast'} eventKey={'broadcast'} className={'p-2 border border-top-0'} mountOnEnter
+                 unmountOnExit>
               <Suspense><IVSBroadcaster data={livestreamData}/></Suspense>
             </Tab>
             <Tab title={'Recordings'} eventKey={'recordings'} className={'p-2 border border-top-0'} mountOnEnter>
               <Suspense><LivestreamMediaList livestreamData={livestreamData}/></Suspense>
             </Tab>
           </Tabs>
-          <EditorPanel hideButtons={!canEdit} menuItems={menuItems}>
+          <EditorPanel hideButtons={!canEdit} menuItems={menuItems} buttonRef={buttonRef} >
             <h5>Livestream Settings</h5>
             <Accordion className={'mt-3'} defaultActiveKey={'rtmp'}>
               <Accordion.Item eventKey={'rtmp'}>

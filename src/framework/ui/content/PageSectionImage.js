@@ -68,6 +68,9 @@ export default function PageSectionImage(
     if (pageSectionData?.ImageAspectRatio) {
       // force aspect ratio
       return pageSectionData?.ImageAspectRatio;
+    } else if (pageSectionData?.ImagePosition === 'parallax') {
+      // parallax default aspect
+      return '2/1';
     } else if (pageSectionData?.ImagePixelWidth > 0 && pageSectionData?.ImagePixelHeight > 0) {
       // aspect ratio from image size
       return `${pageSectionData?.ImagePixelWidth} / ${pageSectionData?.ImagePixelHeight}`;

@@ -319,7 +319,7 @@ export default function AddExtrasModal({show, onHide, onSubmit, pageSectionId}) 
   const labelCols = 4;
 
   return (
-    <Modal show={show}>
+    <Modal show={show} className={'Editor'}>
       <Modal.Body>
         <h5>Add an Extra</h5>
         <Row>

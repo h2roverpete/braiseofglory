@@ -7,6 +7,12 @@ div.PageContent {
   flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto; /* this is where page vertical scrolling happens */
+  scrollbar-color: rgba(var(--bs-body-color-rgb), 0.25) var(--bs-body-bg);
+}
+
+/* link color */
+div.PageContent a:hover {
+  color: var(--link-hover-color) !important;
 }
 
 /* Loading indicator before content appears */
@@ -17,11 +23,12 @@ div.PageLoading {
   display: flex;
   justify-content: center;
   align-items: center;
+  color: var(--bs-heading-color);
 }
 
 /* bootstrap xs width */
 @media (max-width: 575px) {
   div.PageContent {
-    padding: 10px 10px 60px 10px; /* small screen margin */
+    padding: 10px 10px 80px 10px; /* small screen margin */
   }
 }
