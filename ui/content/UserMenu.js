@@ -1,7 +1,7 @@
 import {BsPersonCircle} from "react-icons/bs";
 import React, {useEffect, useState} from "react";
 import {useAuth} from "../../auth/AuthProvider";
-import {useNavigate} from "react-router";
+import {useLocation, useNavigate} from "react-router";
 import {Nav} from "react-bootstrap";
 import {Resource, Permission} from "../../auth/Permissions";
 import {useRestApi} from "../../api/RestApi";
@@ -14,6 +14,7 @@ export default function UserMenu({buttonRef, onClose}) {
   const {siteData, showErrorAlert} = useSiteContext();
   const {hasPermission} = useAuth();
   const {SMS, Galleries, Livestreams, GuestBooks} = useRestApi();
+  const location = useLocation();
 
   const [campaigns, setCampaigns] = useState(/** @type {[SMSCampaignData]} */ null);
   const [galleries, setGalleries] = useState(/** @type {[GalleryData]} */ null);
@@ -78,102 +79,86 @@ export default function UserMenu({buttonRef, onClose}) {
         <div className={`UserName pe-2`}>{currentUser?.UserName}</div>
         <BsPersonCircle size="20"/>
       </Nav.Link>
-      <div className="dropdown-menu dropdown-menu-end" style={{cursor: 'pointer', zIndex: 100}}>
+      <ul className="dropdown-menu dropdown-menu-end" style={{cursor: 'pointer', zIndex: 100}}>
         {isAuthenticated && (
-          <span className="dropdown-item" onClick={() => {
+          <li className={`dropdown-item ${location.pathname === '/admin/user' ? 'active' : ''}`} onClick={() => {
             navigate('/admin/user');
             onClose?.();
-          }}>User Profile</span>
+          }}>User Profile</li>
         )}
         {hasGalleryPermission && galleries?.length > 0 && <>
           {galleries.length === 1 ?
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/galleries?galleryId=${galleries[0].GalleryID}`);
-                onClose?.();
-              }}>Manage Photo Gallery</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/galleries') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/galleries?galleryId=${galleries[0].GalleryID}`);
+              onClose?.();
+            }}>Manage Photo Gallery</li>
             :
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/galleries`);
-                onClose?.();
-              }}>Manage Photo Galleries</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/galleries') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/galleries`);
+              onClose?.();
+            }}>Manage Photo Galleries</li>
           }
         </>}
         {hasSmsPermission && campaigns?.length > 0 && <>
           {campaigns.length === 1 ?
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/sms?campaignId=${campaigns[0].SMSCampaignID}`);
-                onClose?.();
-              }}>Manage Messaging</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/sms') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/sms?campaignId=${campaigns[0].SMSCampaignID}`);
+              onClose?.();
+            }}>Manage Messaging</li>
             :
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/sms`);
-                onClose?.();
-              }}>Manage Messaging</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/sms') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/sms`);
+              onClose?.();
+            }}>Manage Messaging</li>
           }
         </>}
         {hasLivestreamPermission && livestreams?.length > 0 && <>
           {livestreams.length === 1 ?
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/livestreams?livestreamId=${livestreams[0].LivestreamID}`);
-                onClose?.();
-              }}>Manage Livestream</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/livestreams') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/livestreams?livestreamId=${livestreams[0].LivestreamID}`);
+              onClose?.();
+            }}>Manage Livestream</li>
             :
-            <div>
-              <span className="dropdown-item" onClick={() => {
-                navigate(`/admin/livestreams`);
-                onClose?.();
-              }}>Manage Livestreams</span>
-            </div>
+            <li className={`dropdown-item ${location.pathname.startsWith('/admin/livestreams') ? 'active' : ''}`} onClick={() => {
+              navigate(`/admin/livestreams `);
+              onClose?.();
+            }}>Manage Livestreams</li>
           }
         </>}
         {hasGuestBookPermission && guestBooks?.length > 0 && <>
           {guestBooks.length === 1 ?
-            <div>
-              <span className="dropdown-item" onClick={() => {
+              <li className={`dropdown-item ${location.pathname.startsWith('/admin/guestbooks') ? 'active' : ''}`} onClick={() => {
                 navigate(`/admin/guestbooks?guestBookId=${guestBooks[0].GuestBookID}`);
                 onClose?.();
-              }}>Manage Guest Book</span>
-            </div>
+              }}>Manage Guest Book</li>
             :
-            <div>
-              <span className="dropdown-item" onClick={() => {
+              <li className={`dropdown-item ${location.pathname.startsWith('/admin/guestbooks') ? 'active' : ''}`} onClick={() => {
                 navigate(`/admin/guestbooks`);
                 onClose?.();
-              }}>Manage Guest Books</span>
-            </div>
+              }}>Manage Guest Books</li>
           }
         </>}
         {hasUserPermission &&
-          <span className="dropdown-item" onClick={() => {
+          <li className={`dropdown-item ${location.pathname === '/admin/users' ? 'active' : ''}`} onClick={() => {
             navigate(`/admin/users`);
             onClose?.();
           }}>
             Manage Site Users
-          </span>
+          </li>
         }
         {!isAuthenticated && (
-          <span className="dropdown-item" onClick={() => {
+          <li className={`dropdown-item`} onClick={() => {
             navigate('/login');
             onClose?.();
-          }}>Log In</span>
+          }}>Log In</li>
         )}
         {isAuthenticated && (
-          <span className="dropdown-item" onClick={() => {
+          <li className={`dropdown-item`} onClick={() => {
             navigate('/logout');
             onClose?.();
-          }}>Log Out</span>
+          }}>Log Out</li>
         )}
-      </div>
+      </ul>
     </div>
   </>);
 }

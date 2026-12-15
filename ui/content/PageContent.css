@@ -9,8 +9,8 @@ div.PageContent {
   overflow-y: auto; /* this is where page vertical scrolling happens */
 }
 
-div.PageContent a {
-  color: var(--page-content-link-color) !important;
+div.PageContent a:hover {
+  color: var(--link-hover-color) !important;
 }
 
 /* Loading indicator before content appears */
