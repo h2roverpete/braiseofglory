@@ -7,23 +7,18 @@
 
 :root {
   --navbar-height: 60px; /* height of navigation bar, for positioning scrollable page content below */
-  --page-max-width: 768px; /* max width of page content and navigation */
-  --breadcrumb-delimiter: "»"; /* String between navigation levels in breadcrumb display */
-  --page-background-color: var(--bs-body-bg); /* page content background */
-}
-
-/* hover on content links */
-.PageSection a:hover {
-  color: rgb(255, 207, 176) !important;
-}
-
-/* hover on page navigation */
-.PageNavigation .nav-link:hover {
-  color: rgb(255, 207, 176) !important;
+  --page-max-width: 768px; /* variable for max width of page content and navigation */
+  --breadcrumb-delimiter: "»"; /* Inserted between navigation levels in breadcrumb display */
+  --page-background-color: var(--bs-body-bg); /* background of Page div and user input dropdowns */
+  --link-hover-color: var(--bs-link-color) !important; /* custom variable for hover over links in content */
 }
 
 div.UserName {
   display: none;
+}
+
+div.PageContent {
+  line-height: 175%;
 }
 
 

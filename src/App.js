@@ -1,5 +1,6 @@
 import './css/App.css';
-import "bootstrap/scss/bootstrap.scss";
+import './css/UserInput.css';
+import './css/NavBar.css';
 
 import Site from "framework/ui/content/Site";
 import MyPage from "./MyPage";
