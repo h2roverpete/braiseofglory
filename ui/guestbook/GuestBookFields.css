@@ -3,6 +3,10 @@
   margin: 0 !important;
 }
 
+.GuestBookFields button.accordion-button:focus {
+  box-shadow: none;
+}
+
 .GuestBookFields h2.accordion-header {
   padding: 0 !important;
   border: none;

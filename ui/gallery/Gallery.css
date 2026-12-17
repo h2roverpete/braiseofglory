@@ -6,7 +6,6 @@ div.Gallery {
 
 div.GalleryFrame {
   width: 100%;
-  background-color: black;
   overflow: hidden;
   display: flex;
   contain: content;
@@ -17,6 +16,7 @@ div.GallerySwiper {
   display: flex;
   width: 100%;
   height: 100%;
+  background-color: black;
 }
 
 div.GallerySlide {
