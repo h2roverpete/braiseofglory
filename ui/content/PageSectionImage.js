@@ -8,6 +8,7 @@ import {BsFullscreen, BsFullscreenExit} from "react-icons/bs";
 import {createPortal} from "react-dom";
 import {DropState} from "../editor/FileDropTarget";
 import GalleryDropTarget from "../gallery/GalleryDropTarget";
+import {Spinner} from "react-bootstrap";
 
 const FileDropTarget = lazy(() => import("../editor/FileDropTarget"));
 const PageSectionImageMenu = lazy(() => import("./PageSectionImageMenu"));
@@ -90,47 +91,26 @@ export default function PageSectionImage(
     // align image left or right beside text
     if (w < 6) {
       // small images remain beside text on small screens
-      imageDivClassName += ` mb-0 col-${Math.round(w * 1.25)} col-sm-${w}`;
-      if (pageSectionData.ImageAlign === 'right') {
-        imageDivClassName += ' ms-3';
-      } else if (pageSectionData.ImageAlign === 'left') {
-        imageDivClassName += ' me-3';
-      }
+      imageDivClassName += ` col-${Math.round(w * 1.25)} beside col-sm-${w} ${pageSectionData.ImageAlign}`;
     } else {
       // larger images go full width below 'sm' boundary
-      imageDivClassName += ` mb-3 col-12 col-sm-${w}`;
-      if (pageSectionData.ImageAlign === 'right') {
-        imageDivClassName += ' ms-sm-3';
-      } else if (pageSectionData.ImageAlign === 'left') {
-        imageDivClassName += ' me-sm-3';
-      }
+      imageDivClassName += ` col-12 col-sm-${w} beside ${pageSectionData.ImageAlign}`;
     }
-    imageDivStyle.position = 'relative';
-    imageDivStyle.float = pageSectionData.ImageAlign;
-    imageDivStyle.textAlign = 'center';
   } else {
     // image above
-    imageDivClassName += ` col-sm-${w} mb-3`;
-    switch (pageSectionData.ImageAlign) {
-      case 'left':
-        imageDivStyle.marginRight = 'auto';
-        break;
-      case 'right':
-        imageDivStyle.marginLeft = 'auto';
-        break;
-      default:
-        imageDivStyle.marginInline = 'auto';
-        break;
-    }
+    imageDivClassName += ` col-sm-${w} above ${pageSectionData.ImageAlign}`;
   }
 
   // set the aspect ratio to reserve space for the image
   imageDivStyle.aspectRatio = getAspectRatio();
+  imageDivStyle['--aspect-ratio'] = getAspectRatio();
 
   if (pageSectionData.HideImageFrame) {
     // hide frame for this instance of the image
     imageDivStyle.border = 'none';
     imageDivStyle.boxShadow = 'none';
+    imageStyle.boxShadow = 'none';
+    imageStyle.boxShadow = 'none';
   }
 
   if (pageSectionData.ImageAspectRatio?.length) {
@@ -241,12 +221,9 @@ export default function PageSectionImage(
       >
         {portalHost && createPortal(<>
           <div
-            className={`SectionImage col-sm-12 parallax-image`}
+            className={`SectionImage col-sm-12 ParallaxImage`}
             style={{
               backgroundImage: `url(${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage})`,
-              "animation": "linear move-background",
-              "animationDuration": "auto",
-              "animationTimeline": "scroll()"
             }}
             onMouseOver={() => {
               if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
@@ -255,8 +232,10 @@ export default function PageSectionImage(
               if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
             }}
           />
-          {editControls}
-          {fullscreenControls}
+          <div className={'ImageControls'}>
+            {editControls}
+            {fullscreenControls}
+          </div>
         </>, portalHost)}
       </Fullscreen>
     </Suspense>) : (<>
@@ -277,8 +256,10 @@ export default function PageSectionImage(
               galleryApiRef={galleryApiRef}
               sectionImage={sectionImage}
             />
-            {editControls}
-            {fullscreenControls}
+            <div className={'ImageControls'}>
+              {editControls}
+              {fullscreenControls}
+            </div>
           </>, portalHost)}
         </Fullscreen>
         :
@@ -296,8 +277,10 @@ export default function PageSectionImage(
             >
               {portalHost && createPortal(<>
                 {sectionImage}
-                {editControls}
-                {fullscreenControls}
+                <div className={'ImageControls'}>
+                  {editControls}
+                  {fullscreenControls}
+                </div>
               </>, portalHost)}
             </Fullscreen>
           </>}

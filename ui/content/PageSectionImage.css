@@ -7,27 +7,63 @@
   }
 }
 
-.parallax-image {
+div.ParallaxImage {
   width: 100%;
   padding-bottom: 50%; /* makes image proportions 2:1 */
   background-size: cover;
   background-position-x: 50%;
   background-position-y: center;
   background-repeat: no-repeat;
+  animation: linear move-background;
+  animation-timeline: scroll();
 }
 
 div.SectionImageFrame {
+  --image-margin: 10px;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  margin-bottom: var(--image-margin);
 }
 
+div.SectionImageFrame.beside.left {
+  float: left;
+  position: relative;
+  margin-right: var(--image-margin);
+}
+
+div.SectionImageFrame.beside.right {
+  float: right;
+  position: relative;
+  margin-left: var(--image-margin);
+}
+
+div.SectionImageFrame.center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+div.ImageControls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+}
+
+/* let SectionImageFrame width control image size in layouts */
 img.SectionImage {
   object-fit: contain;
   width: 100%;
-  height: 100%;
+  height: auto;
+}
+
+/* image fills container when fullscreen */
+.Fullscreen img.SectionImage {
+  width: 100cqw;
+  height: 100cqh;
 }
 
 svg.FullscreenControl {

@@ -1,4 +1,4 @@
-import {Button, OverlayTrigger, Tooltip} from "react-bootstrap";
+import {Button, Dropdown, OverlayTrigger, Tooltip} from "react-bootstrap";
 import {BsCamera} from "react-icons/bs";
 import {useRestApi} from "../../api/RestApi";
 import {usePageContext} from "./Page";
@@ -110,6 +110,7 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
     }).then(result => updatePageSection(result))
       .catch(error => showErrorAlert(`Error updating gallery image.`, error));
   }
+
   return <>
     <div
       className="EditSectionImage Editor dropdown"
@@ -131,6 +132,15 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
         ><BsCamera/></Button>
       </OverlayTrigger>
       <ul className="dropdown-menu Editor" style={{cursor: 'pointer', zIndex: 100}}>
+
+        <Dropdown drop={'end'}>
+          <Dropdown.Toggle className={'dropdown-item'}>Top Item</Dropdown.Toggle>
+          <Dropdown.Menu>
+            <Dropdown.Item>Submenu Item 1</Dropdown.Item>
+            <Dropdown.Item>Submenu Item 2</Dropdown.Item>
+          </Dropdown.Menu>
+        </Dropdown>
+
         {pageSectionData.ImageAlign !== 'left' &&
           <li role={'button'} className="dropdown-item" onClick={() => setImageAlign('left')}>
             Align Left
