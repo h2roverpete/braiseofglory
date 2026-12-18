@@ -11,7 +11,7 @@ import {useFormData} from "../editor/FormEditor";
  * @param value{String}
  * @constructor
  */
-function PhoneNumberField({name, id, value}) {
+function PhoneNumberField({name, id, value, size}) {
   const formData = useFormData();
   return (
     <PhoneInput

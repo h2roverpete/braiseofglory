@@ -1,4 +1,4 @@
-import {useSiteContext} from "./Site";
+import {useSiteContext} from "../content/Site";
 import {lazy, useRef, Suspense, useState, useMemo} from "react";
 import {useTouchContext} from "../../util/TouchProvider";
 import './PageSectionImage.css';
@@ -69,9 +69,6 @@ export default function PageSectionImage(
     if (pageSectionData?.ImageAspectRatio) {
       // force aspect ratio
       return pageSectionData?.ImageAspectRatio;
-    } else if (pageSectionData?.ImagePosition === 'parallax') {
-      // parallax default aspect
-      return '2/1';
     } else if (pageSectionData?.ImagePixelWidth > 0 && pageSectionData?.ImagePixelHeight > 0) {
       // aspect ratio from image size
       return `${pageSectionData?.ImagePixelWidth} / ${pageSectionData?.ImagePixelHeight}`;
@@ -102,14 +99,13 @@ export default function PageSectionImage(
   }
 
   // set the aspect ratio to reserve space for the image
-  imageDivStyle.aspectRatio = getAspectRatio();
   imageDivStyle['--aspect-ratio'] = getAspectRatio();
 
   if (pageSectionData.HideImageFrame) {
     // hide frame for this instance of the image
     imageDivStyle.border = 'none';
     imageDivStyle.boxShadow = 'none';
-    imageStyle.boxShadow = 'none';
+    imageStyle.border = 'none';
     imageStyle.boxShadow = 'none';
   }
 
@@ -118,6 +114,10 @@ export default function PageSectionImage(
     imageDivStyle.aspectRatio = pageSectionData.ImageAspectRatio;
     imageDivStyle.width = `min(100cqw, calc(100cqh * ${eval(pageSectionData.ImageAspectRatio)}%))))`;
     imageStyle.objectFit = pageSectionData.ImageObjectFit;
+  }
+
+  if (pageSectionData.ImageParallax) {
+    imageClassName += ` ParallaxImage`;
   }
 
   if (fullscreenApi?.isFullscreen) {
@@ -196,22 +196,31 @@ export default function PageSectionImage(
   </>, [canEdit, pageSectionData, dropRef, onFileSelected, onFilesSelected, showErrorAlert]);
 
   const sectionImage = useMemo(() => <>
-    {siteData && pageSectionData && <img
-      className={imageClassName}
-      style={imageStyle}
-      src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
-      alt={pageSectionData.SectionImageDescription}
-      data-testid={`SectionImage-${pageSectionData.PageSectionID}`}
-      ref={imageRef}
-    />}
+    {siteData && pageSectionData && <>{pageSectionData.ImageParallax ?
+      <div
+        className={imageClassName}
+        style={{
+          ...imageStyle,
+          backgroundImage: `url('${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage}')`
+        }}
+        ref={imageRef}
+      />
+      :
+      <img
+        className={imageClassName}
+        style={imageStyle}
+        src={`${siteData?.SiteRootUrl}/images/` + pageSectionData.SectionImage}
+        alt={pageSectionData.SectionImageDescription}
+        ref={imageRef}
+      />
+    }</>}
   </>, [imageStyle, imageClassName, siteData, pageSectionData, imageRef]);
 
   return <>
-    {pageSectionData.ImagePosition === 'parallax' ? (<Suspense>
+    {pageSectionData.GalleryID ?
       <Fullscreen
-        className={'SectionImageFrame mb-3'}
-        ref={imageRef}
         style={imageDivStyle}
+        className={imageDivClassName}
         onApi={setFullscreenApi}
         onPortalHost={setPortalHost}
         onMouseOver={handleMouseOver}
@@ -220,17 +229,10 @@ export default function PageSectionImage(
         containerRef={fullscreenContainerRef}
       >
         {portalHost && createPortal(<>
-          <div
-            className={`SectionImage col-sm-12 ParallaxImage`}
-            style={{
-              backgroundImage: `url(${siteData?.SiteRootUrl}/images/${pageSectionData.SectionImage})`,
-            }}
-            onMouseOver={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = false;
-            }}
-            onMouseLeave={() => {
-              if (canEdit && supportsHover && editButtonRef.current) editButtonRef.current.hidden = true;
-            }}
+          <SectionImageGallery
+            sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}
+            galleryApiRef={galleryApiRef}
+            sectionImage={sectionImage}
           />
           <div className={'ImageControls'}>
             {editControls}
@@ -238,53 +240,28 @@ export default function PageSectionImage(
           </div>
         </>, portalHost)}
       </Fullscreen>
-    </Suspense>) : (<>
-      {pageSectionData.GalleryID ?
-        <Fullscreen
-          style={imageDivStyle}
-          className={imageDivClassName}
-          onApi={setFullscreenApi}
-          onPortalHost={setPortalHost}
-          onMouseOver={handleMouseOver}
-          onMouseLeave={handleMouseLeave}
-          onDragEnter={handleDragEnter}
-          containerRef={fullscreenContainerRef}
-        >
-          {portalHost && createPortal(<>
-            <SectionImageGallery
-              sectionData={pageSectionData} onSwiper={(s) => swiperRef.current = s}
-              galleryApiRef={galleryApiRef}
-              sectionImage={sectionImage}
-            />
-            <div className={'ImageControls'}>
-              {editControls}
-              {fullscreenControls}
-            </div>
-          </>, portalHost)}
-        </Fullscreen>
-        :
-        <>
-          {pageSectionData?.SectionImage && <>
-            <Fullscreen
-              style={imageDivStyle}
-              className={imageDivClassName}
-              onApi={setFullscreenApi}
-              onPortalHost={setPortalHost}
-              onMouseOver={handleMouseOver}
-              onMouseLeave={handleMouseLeave}
-              onDragEnter={handleDragEnter}
-              containerRef={fullscreenContainerRef}
-            >
-              {portalHost && createPortal(<>
-                {sectionImage}
-                <div className={'ImageControls'}>
-                  {editControls}
-                  {fullscreenControls}
-                </div>
-              </>, portalHost)}
-            </Fullscreen>
-          </>}
+      :
+      <>
+        {pageSectionData?.SectionImage && <>
+          <Fullscreen
+            style={imageDivStyle}
+            className={imageDivClassName}
+            onApi={setFullscreenApi}
+            onPortalHost={setPortalHost}
+            onMouseOver={handleMouseOver}
+            onMouseLeave={handleMouseLeave}
+            onDragEnter={handleDragEnter}
+            containerRef={fullscreenContainerRef}
+          >
+            {portalHost && createPortal(<>
+              {sectionImage}
+              <div className={'ImageControls'}>
+                {editControls}
+                {fullscreenControls}
+              </div>
+            </>, portalHost)}
+          </Fullscreen>
         </>}
-    </>)}
+      </>}
   </>;
 }

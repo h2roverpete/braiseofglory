@@ -6,7 +6,7 @@ import FormEditor from "../editor/FormEditor";
 export default function GuestBookAdminPanel({guestBookId}) {
   return <div className={'Editor'}>
     <Tabs defaultActiveKey="search">
-      <Tab eventKey={'search'} title={'Guests'} className={'p-2 border border-top-0'}>
+      <Tab eventKey={'search'} title={'Guests'} className={'p-2 border border-top-0'} style={{minHeight: '200px'}}>
         <h5>Guest List</h5>
         <GuestManagement guestBookId={guestBookId}/>
       </Tab>

@@ -8,7 +8,8 @@
 }
 
 div.ParallaxImage {
-  width: 100%;
+  min-width: 100%;
+  min-height: 100%;
   padding-bottom: 50%; /* makes image proportions 2:1 */
   background-size: cover;
   background-position-x: 50%;
@@ -18,14 +19,29 @@ div.ParallaxImage {
   animation-timeline: scroll();
 }
 
+.Fullscreen div.ParallaxImage {
+  padding-bottom: 0;
+  background-size: contain;
+  animation: unset;
+  animation-timeline: unset;
+}
+
 div.SectionImageFrame {
-  --image-margin: 10px;
+  --image-margin: 10px; /* default image margin */
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   margin-bottom: var(--image-margin);
+  aspect-ratio: var(--aspect-ratio);
+}
+div.SectionImageFrame.above.left {
+  margin-right: auto
+}
+
+div.SectionImageFrame.above.right {
+  margin-left: auto
 }
 
 div.SectionImageFrame.beside.left {
@@ -55,13 +71,15 @@ div.ImageControls {
 
 /* let SectionImageFrame width control image size in layouts */
 img.SectionImage {
-  object-fit: contain;
+  object-fit: cover;
   width: 100%;
-  height: auto;
+  height: 100%;
+  aspect-ratio: var(--aspect-ratio);
 }
 
 /* image fills container when fullscreen */
 .Fullscreen img.SectionImage {
+  object-fit: contain; /* maintain natural aspect ratio when frame is stretched */
   width: 100cqw;
   height: 100cqh;
 }

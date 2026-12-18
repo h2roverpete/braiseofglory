@@ -1,7 +1,7 @@
 import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useRestApi} from "../../api/RestApi";
 import {usePageContext} from "./Page";
-import PageSectionImage from "./PageSectionImage";
+import PageSectionImage from "../images/PageSectionImage";
 import Extras from "../extras/Extras";
 import {useSiteContext} from "./Site";
 import {useTouchContext} from "../../util/TouchProvider";
@@ -223,7 +223,6 @@ export default function PageSection({pageSectionData, canEdit = false}) {
             }}
           />
         )}
-        <Extras extras={pageSectionData.Extras}/>
         <EditSectionMenu
           pageSectionData={pageSectionData}
           editButtonRef={editButtonRef}
@@ -235,6 +234,7 @@ export default function PageSection({pageSectionData, canEdit = false}) {
           setShowGalleryModal={setShowGalleryModal}
         />
       </div>
+      <Extras extras={pageSectionData.Extras}/>
       <SectionImageGalleryModal
         sectionData={pageSectionData}
         show={showGalleryModal}

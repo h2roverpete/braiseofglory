@@ -112,8 +112,8 @@ export default function LivestreamList({siteId, pageId}) {
   }
 
   return <>
-    {show && canView && <>
-      {view !== null ? <div className="LivestreamList Editor position-relative mt-2">
+    {show && canView && <div className={'EditorPanel Editor'}>
+      {view !== null ? <div className="LivestreamList position-relative mt-2">
           <CloseButton
             className={'position-absolute'}
             style={{top: '0px', right: '0px'}}
@@ -227,6 +227,6 @@ export default function LivestreamList({siteId, pageId}) {
             </FormEditor>
           </>}
         </>}
-    </>}
+    </div>}
   </>;
 }

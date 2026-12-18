@@ -1,4 +1,3 @@
-/* Main title */
 h1.PageTitle {
 
 }
@@ -7,7 +6,6 @@ div.PageSection {
 
 }
 
-/* Section titles */
 h2.SectionTitle {
 
 }
@@ -42,14 +40,10 @@ div.PageContent {
 }
 
 div.SectionText {
-  margin-bottom: 20px;
+  margin-bottom: 20px; /* margin between page sections */
 }
 
-/* Top level list <li> needs margin correction */
-.SectionText li {
-}
-
-/* <ul> needs correction too */
-.SectionText ol,
-.SectionText ul {
+div.SectionText ol,
+div.SectionText ul {
+  overflow: hidden; /* fixes alignment issues next to images */
 }

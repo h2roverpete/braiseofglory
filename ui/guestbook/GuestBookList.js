@@ -107,7 +107,7 @@ export default function GuestBookList({siteId, pageId}) {
   }
 
   return <>
-    {show && canEdit && listItems && <>
+    {show && canEdit && listItems && <div className="EditorPane">
       {view !== null ? <div className="GuestBookList Editor position-relative mt-2">
           <BsXLg
             className={'position-absolute'}
@@ -116,7 +116,7 @@ export default function GuestBookList({siteId, pageId}) {
           />
           <h5>{view.GuestBookName}</h5>
           <GuestBookAdminPanel
-            data={view}
+            guestBookId={view.GuestBookID}
           />
         </div>
         :
@@ -185,7 +185,7 @@ export default function GuestBookList({siteId, pageId}) {
                 <td className={'d-flex align-items-center position-relative'}>
                   <OverlayTrigger
                     delay={{show: 1000, hide: 500}}
-                    overlay={<Tooltip>Edit livestream</Tooltip>}
+                    overlay={<Tooltip>Edit guest book</Tooltip>}
                   >
                     <BsPencil
                       className={'EditPencil me-2 position-absolute'}
@@ -230,6 +230,6 @@ export default function GuestBookList({siteId, pageId}) {
             />
           </FormEditor>
         </>}
-    </>}
+    </div>}
   </>;
 }
