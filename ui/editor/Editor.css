@@ -30,6 +30,10 @@
   color: var(--editor-text-color) !important;
 }
 
+.Editor .accordion-button:focus {
+  box-shadow: none;
+}
+
 .Editor .modal-content {
   background-color: var(--editor-bg-color);
 }
