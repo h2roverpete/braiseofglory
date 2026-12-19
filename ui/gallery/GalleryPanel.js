@@ -28,6 +28,7 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
   const {showErrorAlert} = useSiteContext();
   const {supportsHover} = useTouchContext();
   const {hasPermission} = useAuth();
+  const {siteData} = useSiteContext();
 
   // states
   const [galleryConfig, setGalleryConfig] = useState(/** @type {GalleryData}*/null);
@@ -245,7 +246,8 @@ export default function GalleryPanel({galleryId, galleryData, onUpdate, onDelete
           >
             <Dropdown.Toggle
               as={Button}
-              variant={'secondary'}
+              size={'sm'}
+              variant={siteData.SiteTheme}
               className="EditButton"
             >
               <BsThreeDotsVertical/>

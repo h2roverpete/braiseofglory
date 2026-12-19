@@ -276,7 +276,7 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
             }}
             as={Dropdown.Item}
           >
-            Image Position
+            Position
           </Dropdown.Toggle>
           <Dropdown.Menu className="Submenu">
             <Dropdown.Item
@@ -292,10 +292,10 @@ export default function PageSectionImageMenu({pageSectionData, buttonRef}) {
               Beside Text
             </Dropdown.Item>
             <Dropdown.Item
-              className={pageSectionData.ImagePosition === 'parallax' ? 'checked' : ''}
-              onClick={() => setImagePosition('parallax')}
+              className={pageSectionData.ImagePosition === 'beneath' ? 'checked' : ''}
+              onClick={() => setImagePosition('beneath')}
             >
-              Parallax
+              Beneath Text
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown>

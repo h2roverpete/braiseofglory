@@ -36,7 +36,7 @@
 
 /* Next / previous page hover */
 .PageNavigation .nav-link:hover {
-  color: var(--bs-body-bg) !important;
+  color: var(--page-background-color) !important;
   background-color: var(--bs-link-color) !important;
 }
 
