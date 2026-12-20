@@ -4,7 +4,7 @@ import GuestBookFields from "./GuestBookFields";
 import FormEditor from "../editor/FormEditor";
 
 export default function GuestBookAdminPanel({guestBookId}) {
-  return <div className={'Editor'}>
+  return <>
     <Tabs defaultActiveKey="search">
       <Tab eventKey={'search'} title={'Guests'} className={'GuestList p-2 border border-top-0'} style={{minHeight: '200px'}}>
         <GuestManagement guestBookId={guestBookId}/>
@@ -15,5 +15,5 @@ export default function GuestBookAdminPanel({guestBookId}) {
         </FormEditor>
       </Tab>
     </Tabs>
-  </div>
+  </>
 }
