@@ -1,8 +1,26 @@
 /* Guest book container */
-div.GuestBook {
-  padding: 0; /* no additional padding */
+
+div.PageSection.Editor.GuestBookAdmin,
+.GuestBookAdmin div.EditorPane,
+.GuestBookAdmin div.Editor,
+.GuestBookAdmin .GuestBookList .tab-content,
+.GuestBookAdmin div.GuestManagement,
+.GuestBookAdmin .tab-content,
+.GuestBookAdmin .tab-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 
-/* Guest book field labels */
-.GuestBook label {
+.GuestBookAdmin.tab-pane {
+  overflow-y: auto;
+}
+
+.GuestBookAdmin div.table-responsive {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  max-height: 100%;
 }

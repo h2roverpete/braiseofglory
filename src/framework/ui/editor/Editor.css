@@ -1,9 +1,41 @@
 /* All editor elements */
 .Editor {
+  --editor-bg-color: var(--bs-body-bg);
+  --editor-accent-color: var(--bs-secondary-bg);
+  --editor-control-bg-color: var(--bs-body-bg);
+  --editor-text-color: var(--bs-body-color);
+  --editor-border-color: var(--bs-border-color);
+  --editor-font-family: var(--bs-body-font-family);
+  --editor-primary-color: var(--bs-primary);
+  --editor-primary-rgb: var(--bs-primary-rgb);
   font-size: 10pt;
   font-weight: normal;
-  font-family: Arial, Helvetica, sans-serif;
-  color: var(--bs-body-color);
+  font-family: var(--editor-font-family), sans-serif;
+  color: var(--editor-text-color);
+}
+
+.Editor .form-check-input {
+  border-color: var(--editor-border-color);
+  cursor: pointer;
+}
+
+.Editor .form-check-input:checked {
+  background-color: var(--editor-primary-color) !important;
+}
+
+.Editor label,
+.Editor .OutlineItem,
+.Editor .accordion-button,
+.Editor h5 {
+  color: var(--editor-text-color) !important;
+}
+
+.Editor .accordion-button:focus {
+  box-shadow: none;
+}
+
+.Editor .modal-content {
+  background-color: var(--editor-bg-color);
 }
 
 /** Keep modal dialogs on top */
@@ -12,21 +44,56 @@
 }
 
 /* Editor form elements */
-.Editor .col-form-label-sm,
-.Editor div.form-control-sm,
-.Editor div.form-control-sm label,
-.Editor input.form-control-sm,
-.Editor select.form-select-sm,
-.Editor textarea.form-control-sm{
-  font-size: 10pt;
+.Editor .col-form-label,
+.Editor div.form-control,
+.Editor div.form-control label,
+.Editor input.form-control,
+.Editor select.form-select,
+.Editor textarea.form-control {
+  font-size: 1em;
   line-height: 1.2em;
-  font-family: Arial, Helvetica, sans-serif;
-  border-color: var(--bs-border-color);
+  font-family: var(--editor-font-family), sans-serif;
+  color: var(--editor-text-color);
 }
 
-/* tab panels */
+.Editor select.form-select,
+.Editor .form-control {
+  border-color: var(--editor-border-color);
+  color: var(--editor-text-color);
+  background-color: var(--editor-control-bg-color) !important;
+}
+
+.Editor button.accordion-button {
+  background-color: var(--editor-accent-color) !important;
+}
+
+/* tab and accordion panels */
+.Editor div.accordion-header,
+.Editor div.accordion-item,
+.Editor button.accordion-button.collapsed,
+.Editor .nav-tabs button.nav-link.active,
 .Editor div.tab-pane {
-  background-color: var(--bs-body-bg);
+  background-color: transparent !important;
+  border-color: var(--editor-border-color) !important;
+}
+
+.Editor div.accordion-header,
+.Editor .nav-tabs button.nav-link:hover {
+  color: var(--editor-primary-color) !important;
+}
+
+.Editor .nav-tabs button.nav-link.active {
+  border-bottom-color: var(--editor-bg-color) !important;
+  background-color: var(--editor-bg-color) !important;
+}
+
+.Editor .nav-tabs {
+  border-bottom-color: var(--editor-border-color) !important;
+}
+
+.Editor .tab-pane.active{
+  border-top: none !important;
+  background-color: var(--editor-bg-color) !important;
 }
 
 /* Phone number fields in editor */
@@ -34,7 +101,7 @@
 .Editor input.form-control.phone {
   height: 30px;
   font-size: 10pt;
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: var(--editor-font-family), sans-serif !important;
 }
 
 /** Editor panel standard buttons */
@@ -66,7 +133,14 @@
   pointer-events: auto;
 }
 
-/** Container for editor panels */
+/* Container for editor panes */
+.EditorPane {
+  background-color: var(--editor-bg-color);
+  border: 1px solid var(--editor-border-color);
+  padding: 10px;
+}
+
+/** Container for drop down editor panels */
 .EditorPanel {
   margin: 5px 0 5px 0;
   width: 100%;
@@ -74,27 +148,29 @@
 
 /* Editor panel body */
 .EditorPanel.Body {
-  background-color: var(--bs-body-bg);
-  border: 1px solid var(--bs-border-color);
+  background-color: var(--editor-bg-color);
+  border: 1px solid var(--editor-border-color);
   padding: 20px 10px 10px 10px;
 }
 
 /* Optional dropdown menu in editor top area */
 div.EditorPanelMenu {
   position: absolute;
-  top:19px;
-  right:40px;
-  cursor:pointer;
+  top: 19px;
+  right: 40px;
+  cursor: pointer;
   font-size: 14pt;
+  color: var(--editor-text-color);
 }
 
 /* Close box for editor panels */
 .EditorPanelCloseBox {
   position: absolute;
-  top:20px;
-  right:12px;
-  cursor:pointer;
+  top: 20px;
+  right: 12px;
+  cursor: pointer;
   font-size: 14pt;
+  color: var(--editor-text-color);
 }
 
 /* Editor panel toggle arrow button */
@@ -103,6 +179,7 @@ button.EditorToggle.btn {
   background: transparent;
   border: none;
   border-radius: 0;
+  color: var(--editor-text-color);
 }
 
 /* Headings in editor panels */
@@ -125,10 +202,10 @@ button.EditButton {
   padding: 0;
   font-size: 10pt;
 }
+
 button.EditButton:hover,
 button.EditButton:active,
-button.EditButton:focus
-{
+button.EditButton:focus {
 }
 
 div.Gallery {
@@ -158,36 +235,77 @@ div.AlignButtons {
 }
 
 /* Editor drop down menus */
-div.dropdown-menu.Editor {
-  padding: 10px 0;
-  cursor: pointer;
-  line-height: 200%;
+.Editor .dropdown-menu {
+  padding: 0 !important;
+  border-color: var(--editor-border-color);
 }
 
-.Editor .dropdown-menu {
-  border-color: var(--bs-border-color);
-}
 .Editor a.dropdown-item {
   text-decoration: none;
 }
 
+.Editor a.dropdown-item:hover {
+  background-color: #0002;
+}
+
+.Editor .dropdown-menu .dropdown-item.checked::before {
+  content: "\2713"; /* Checkmark symbol */
+  position: absolute;
+  left: 0.4rem;
+  font-weight: bold;
+  color: var(--editor-text-color);
+}
+
+/* remove arrow from dropdown toggle button and div controls */
+.Editor div.dropdown-toggle::after,
+.Editor button.dropdown-toggle::after {
+  display: none !important;
+}
+
+.Editor div.Submenu {
+  margin-left: -10px !important; /* to overlap parent menu */
+}
+
+.Editor a.dropdown-item {
+  text-decoration: none !important;
+}
 
 /* Editor drop down menu items */
 .Editor .dropdown-item {
+  padding: 10px 25px !important;
   font-size: 12pt;
+  width: 100%;
+}
+
+.Editor .dropdown-item::after {
+  position: absolute;
+  right: 10px;
 }
 
 /* Editor drop down menu item hover */
 .Editor .dropdown-item:hover {
+
+}
+
+.Editor .dropdown-item:active {
+  background-color: var(--editor-border-color) !important;
 }
 
 /* Button for add page dropdown, needs margin for hover */
-button.AddPageButton {
+button.EditButton.AddPageButton {
   position: absolute;
   right: -30px;
   top: 50%;
   transform: translateY(-50%);
 }
+
+/* Position when navbar is collapsed */
+.navbar-collapse.show button.EditButton.AddPageButton {
+  top: unset;
+  right: 10px;
+  bottom: 0;
+}
+
 
 /* Dropdown position in non-expanded state, sm breakpoint */
 @media (max-width: 575px) {
@@ -204,7 +322,7 @@ button.AddPageButton {
 }
 
 div.Editor.dropdown {
-  line-height:100%;
+  line-height: 100%;
 }
 
 /* Position dropdown menu for editing section contents */
@@ -222,7 +340,7 @@ div.EditSectionImage.Editor.dropdown {
   position: absolute;
   bottom: -5px;
   left: 2px;
-  margin:10px 2px 10px 0;
+  margin: 10px 2px 10px 0;
 }
 
 /* Placeholder for empty page elements */
@@ -232,7 +350,7 @@ div.Editor.EmptyElement {
   display: flex;
   justify-content: center;
   align-items: center;
-  border: 1px solid var(--bs-border-color);
+  border: 1px solid var(--editor-border-color);
   font-size: 0.9rem;
   padding: 0;
   line-height: 150%;
@@ -279,14 +397,14 @@ div.SiteEditor {
 .SiteConfigPanel .EditorPanel.Body {
   padding: 0;
   border: none;
-  border-right: 1px solid var(--bs-border-color);
+  border-right: 1px solid var(--editor-border-color);
 }
 
 /* Body of page editor */
 .PageConfigPanel .EditorPanel.Body {
   padding: 20px 10px 10px 15px;
   border: none;
-  border-bottom: 1px solid var(--bs-border-color);
+  border-bottom: 1px solid var(--editor-border-color);
 }
 
 /* Outline editor inside site editor */
@@ -302,8 +420,8 @@ div.SiteEditor {
 .SiteConfigPanel .EditorPanel.Body .EditorPanel.Body {
   padding: 20px 10px 10px 15px;
   border: none;
-  border-top: 1px solid var(--bs-border-color);
-  border-right: 1px solid var(--bs-border-color);
+  border-top: 1px solid var(--editor-border-color);
+  border-right: 1px solid var(--editor-border-color);
   max-width: 200px;
 }
 

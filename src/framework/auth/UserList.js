@@ -119,7 +119,7 @@ export default function UserList({siteId, pageId}) {
   }
 
   return <>
-    {show && canEdit && listItems && <>
+    {show && canEdit && listItems && <div className={'EditorPane'}>
       {view !== null ? <div className="UserList position-relative mt-2">
           <CloseButton
             className={'position-absolute'}
@@ -250,6 +250,6 @@ export default function UserList({siteId, pageId}) {
             />
           </FormEditor>
         </>}
-    </>}
+    </div>}
   </>;
 }

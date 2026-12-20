@@ -1,3 +1,4 @@
-.GuestRow {
+tr.GuestRow {
   cursor: pointer;
 }
+

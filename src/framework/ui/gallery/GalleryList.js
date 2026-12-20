@@ -106,7 +106,7 @@ export default function GalleryList({siteId, pageId}) {
   }
 
   return <>
-    {show && canEdit && listItems && <>
+    {show && canEdit && listItems && <div className={'EditorPane'}>
       {view !== null ? <div className="GalleryList Editor position-relative mt-2">
           <CloseButton
             className={'position-absolute'}
@@ -237,6 +237,6 @@ export default function GalleryList({siteId, pageId}) {
             />
           </FormEditor>
         </>}
-    </>}
+    </div>}
   </>;
 }
