@@ -138,8 +138,8 @@ export default function GuestManagement({guestBookId, data}) {
   }
 
   return <>
-    {guestBookData && canEdit && (<>
-      <Row className="mt-2">
+    {guestBookData && canEdit && (<div className={'GuestManagement'}>
+      <Row className="m-2">
         <Form.Label
           column={'sm'}
           sm={2}
@@ -175,25 +175,10 @@ export default function GuestManagement({guestBookId, data}) {
         <Table
           hover
           responsive
-          style={{
-            height: 'auto',
-            flexGrow: 1,
-            overflowY: 'scroll'
-          }}
-          className="mt-2"
+          className="GuestList"
         >
           <thead style={{position: 'sticky', top: 0,}}>
           <tr>
-            <th
-              className={'text-nowrap'}
-              onClick={() => onSortBy('GuestID')}
-              style={{cursor: 'pointer'}}
-            >
-              ID
-              {sortKey === 'GuestID' && (<span className={'ms-2'}>
-            {sortAscending ? <BsSortDown/> : <BsSortUp/>}
-          </span>)}
-            </th>
             <th
               className={'text-nowrap'}
               onClick={() => onSortBy('LastName')}
@@ -239,7 +224,6 @@ export default function GuestManagement({guestBookId, data}) {
               className={'GuestRow'}
               onClick={() => setGuestIndex(index)}
             >
-              <td>{item.GuestID}</td>
               <td>{item.FirstName} {item.LastName}</td>
               <td>{item.Email}</td>
               <td>{item.Created ? (new Date(item.Created)).toLocaleDateString() : `(none)`}</td>
@@ -320,7 +304,7 @@ export default function GuestManagement({guestBookId, data}) {
           </ModalBody>
         </Modal>
       </>)}
-    </>)}
+    </div>)}
   </>;
 }
 

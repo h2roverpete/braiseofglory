@@ -1,3 +1,26 @@
-.GuestRow {
+tr.GuestRow {
   cursor: pointer;
+}
+
+div.PageSection.Editor.GuestBookAdmin,
+.GuestBookAdmin div.EditorPane,
+.GuestBookAdmin div.Editor,
+.GuestBookAdmin .GuestBookList .tab-content,
+.GuestBookAdmin div.GuestManagement,
+.GuestBookAdmin .tab-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100% !important;
+  overflow: hidden;
+}
+
+.GuestBookConfiguration.tab-pane {
+  overflow-y: auto;
+}
+
+.GuestBookAdmin div.table-responsive {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  max-height: 100%;
 }

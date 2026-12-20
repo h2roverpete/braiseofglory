@@ -98,9 +98,6 @@ export default function PageSectionImage(
     imageDivClassName += ` col-sm-${w} above ${pageSectionData.ImageAlign}`;
   }
 
-  // set the aspect ratio to reserve space for the image
-  imageDivStyle['--aspect-ratio'] = getAspectRatio();
-
   if (pageSectionData.HideImageFrame) {
     // hide frame for this instance of the image
     imageDivStyle.border = 'none';
@@ -109,10 +106,12 @@ export default function PageSectionImage(
     imageStyle.boxShadow = 'none';
   }
 
+  // follow image aspect ratio
+  imageDivStyle.aspectRatio = getAspectRatio();
+  imageStyle.aspectRatio = getAspectRatio();
+
   if (pageSectionData.ImageAspectRatio?.length) {
-    // enforce aspect ratio and object fit
-    imageDivStyle.aspectRatio = pageSectionData.ImageAspectRatio;
-    imageDivStyle.width = `min(100cqw, calc(100cqh * ${eval(pageSectionData.ImageAspectRatio)}%))))`;
+    // set object fit if aspect ratio is explicit
     imageStyle.objectFit = pageSectionData.ImageObjectFit;
   }
 

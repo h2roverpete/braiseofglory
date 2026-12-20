@@ -60,7 +60,6 @@ export default function Gallery({gallerySite, gallery, galleryPhotos, onPhotoCha
         fadeEffect={{
           crossFade: true
         }}
-        allowTouchMove={false}
         speed={600}
         onSlideChange={handleSlideChange}
         slidesPerView={1}

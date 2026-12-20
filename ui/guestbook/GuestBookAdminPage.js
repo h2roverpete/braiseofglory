@@ -30,7 +30,7 @@ export default function GuestBookAdminPage() {
   }, [location]);
 
   return <>{canView ?
-    <div className={'PageSection Editor'}>
+    <div className={'PageSection Editor GuestBookAdmin'}>
       {guestBookId ?
         <Suspense><GuestBookAdminPanel guestBookId={guestBookId}/></Suspense>
         :
