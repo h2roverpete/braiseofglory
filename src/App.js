@@ -1,5 +1,4 @@
 import './css/App.css';
-import './css/UserInput.css';
 import './css/NavBar.css';
 
 import Site from "framework/ui/content/Site";

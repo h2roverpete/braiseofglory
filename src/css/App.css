@@ -10,11 +10,77 @@
   --page-max-width: 768px; /* variable for max width of page content and navigation */
   --breadcrumb-delimiter: "»"; /* Inserted between navigation levels in breadcrumb display */
   --page-background-color: var(--bs-body-bg); /* background of Page div and user input dropdowns */
-  --link-hover-color: var(--bs-link-color) !important; /* custom variable for hover over links in content */
+}
+
+/* editor dropdown highlights */
+.Editor a.dropdown-toggle:hover,
+.Editor a.dropdown-toggle:active,
+.Editor a.dropdown-item:active,
+.Editor .dropdown-item:hover {
+  background-color: var(--bs-link-color) !important;
+}
+
+/* form control and country list customizations */
+
+textarea.form-control,
+textarea.form-control:focus,
+ul.country-list.dropdown,
+select.form-select,
+input.form-control:focus,
+input.form-control {
+  background-color: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
+  color: var(--bs-body-color);
+}
+
+input.form-control.phone {
+  border-radius: var(--bs-border-radius);
+  height: 38px;
+}
+
+.Editor input.form-control.phone {
+  border-radius: var(--bs-border-radius);
+  height: 30px;
+  font-size: .875rem !important;
+}
+
+ul.country-list.dropdown li.highlight {
+  background-color: var(--bs-link-hover-color) !important;
+}
+
+ul.country-list.dropdown li:hover {
+  background-color: #fff2 !important;
+}
+
+div.react-tel-input div.arrow.up {
+  border-bottom-color: var(--bs-body-color) !important;
+}
+
+div.react-tel-input div.arrow {
+  border-top-color: var(--bs-body-color)  !important;
+}
+
+div.react-tel-input div.selected-flag {
+  background-color: transparent !important;
+  border-width: 0 1px 0 0 !important;
+}
+
+div.react-tel-input ul.country-list.dropdown {
+  background-color: var(--bs-body-bg) !important;
+  border: 1px solid var(--bs-border-color) !important;
+  scrollbar-color: #fff2 transparent !important
 }
 
 div.UserName {
   display: none;
+}
+
+h1.PageTitle {
+  font-size: 1.5rem;
+}
+
+h2.SectionTitle {
+  font-size: 1.3rem;
 }
 
 div.PageContent {

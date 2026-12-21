@@ -6,12 +6,12 @@
 
 /* no background change on menu hover */
 .dropdown-item:hover {
-  background: transparent !important;
+  background: none !important;
 }
 
 /* active dropdown item background */
-.dropdown-item:hover .active {
-  background: rgb(237, 130, 61);
+.dropdown-item.active:hover {
+  background: rgb(237, 130, 61) !important;
 }
 
 /* no focus shadow on toggler */
@@ -48,8 +48,8 @@
 }
 
 /* Navbar navigation links */
-.navbar .navbar-nav .nav-link,
-.navbar .navbar-nav .dropdown-menu .dropdown-item,
+.navbar .nav-link,
+.navbar .dropdown-menu .dropdown-item,
 .navbar .navbar-brand {
   color: white !important;
 }
@@ -62,8 +62,10 @@
 }
 
 /* Navbar link and dropdown item hover */
-.navbar-nav a.nav-link:hover,
-.nav-item .dropdown-menu a.dropdown-item:hover,
+.NavBar .nav-link:hover,
+.NavBar .nav-item:hover,
+.UserMenu a.dropdown-item:hover,
+.NavBar .nav-item .dropdown-menu a.dropdown-item:hover,
 #nav-dropdown-active:hover {
   color: rgb(255, 207, 176) !important;
 }
